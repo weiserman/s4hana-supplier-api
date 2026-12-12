@@ -9,7 +9,7 @@
 .EXAMPLE
   ./scripts/test.ps1                 # unit tests + read-only API tests
   ./scripts/test.ps1 -Unit           # unit tests only (no tenant needed)
-  ./scripts/test.ps1 -Write          # also run the create tests (writes ZTEST suppliers to S/4)
+  ./scripts/test.ps1 -Write          # also run the create and change tests (writes ZTEST suppliers to S/4)
   ./scripts/test.ps1 -Folder supplier-api/examples   # create examples (writes 5 ZTEST suppliers to S/4)
 #>
 param(
@@ -41,7 +41,7 @@ try {
     & bru run $Folder -r --env $Environment
     $code = $LASTEXITCODE
     if (-not $code -and $Write) {
-        Write-Host '== Bruno: supplier-api/write (creates test suppliers) ==' -ForegroundColor Cyan
+        Write-Host '== Bruno: supplier-api/write (creates and changes test suppliers) ==' -ForegroundColor Cyan
         & bru run supplier-api/write -r --env $Environment
         $code = $LASTEXITCODE
     }

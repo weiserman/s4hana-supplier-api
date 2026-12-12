@@ -1,0 +1,11 @@
+{
+  "searchTerm": "ACME",
+  "address": {
+    "street": "Page Mill Road",
+    "houseNumber": "1501",
+    "phone": "+1 650 555 0199"
+  },
+  "companyCodes": [
+    { "companyCode": "1710", "paymentTerms": "NT60" }
+  ]
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Change rejected by the ERP system (422, nothing written)
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{supplierApiUrl}}/suppliers/{{createdSupplierId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "address": { "street": "Must Not Be Stored" },
+    "companyCodes": [
+      { "companyCode": "{{testCompanyCode}}", "reconciliationAccount": "99999999" }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error.code: eq BACKEND_VALIDATION_FAILED
+  res.body.error.retryable: eq false
+  res.body.error.details: isArray
+}
+
+tests {
+  test("every reason is a message of the ERP system", function () {
+    res.body.error.details.forEach((d) => {
+      expect(d.code).to.equal("BACKEND_MESSAGE");
+      expect(d.message).to.be.a("string").and.not.empty;
+    });
+  });
+}
+
+docs {
+  The account does not exist, so the ERP system rejects the change. A change is all or
+  nothing: the street of the same request is not stored either (checked by the next request).
+}

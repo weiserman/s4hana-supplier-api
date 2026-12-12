@@ -53,6 +53,7 @@ class ErrorExamplesSpec extends Specification {
         'resource-not-found'           | 404    | 'RESOURCE_NOT_FOUND'           | 'an address the API does not have'
         'supplier-not-found'           | 404    | 'SUPPLIER_NOT_FOUND'           | 'read of a supplier that does not exist'
         'method-not-allowed'           | 405    | 'METHOD_NOT_ALLOWED'           | 'DELETE on a supplier'
+        'conflict'                     | 409    | 'CONFLICT'                     | 'two changes to one supplier at the same moment'
         'unsupported-media-type'       | 415    | 'UNSUPPORTED_MEDIA_TYPE'       | 'create with an XML body'
         'backend-validation-failed'    | 422    | 'BACKEND_VALIDATION_FAILED'    | 'create with values the ERP system does not know'
         'internal-error'               | 500    | 'INTERNAL_ERROR'               | 'a defect in the API'
@@ -61,6 +62,7 @@ class ErrorExamplesSpec extends Specification {
         'backend-unavailable'          | 503    | 'BACKEND_UNAVAILABLE'          | 'the ERP system is down'
         'backend-timeout'              | 504    | 'BACKEND_TIMEOUT'              | 'the ERP system is too slow on a read'
         'backend-timeout-create'       | 504    | 'BACKEND_TIMEOUT'              | 'the ERP system is too slow on a create'
+        'backend-timeout-update'       | 504    | 'BACKEND_TIMEOUT'              | 'the ERP system is too slow on a change'
     }
 
     private Message produce(String name) {
@@ -93,6 +95,10 @@ class ErrorExamplesSpec extends Specification {
                 return failed('read', new java.net.SocketTimeoutException('Read timed out'))
             case 'backend-timeout-create':
                 return failed('create', new java.net.SocketTimeoutException('Read timed out'))
+            case 'backend-timeout-update':
+                return failed('update', new java.net.SocketTimeoutException('Read timed out'))
+            case 'conflict':
+                return answer('update', 412, '{"error":{"code":"/IWBEP/CM_MGW_RT/112","message":{"lang":"en","value":"Precondition failed"}}}')
             case 'internal-error':
                 return failed('create', new NullPointerException('Cannot get property on null object'))
         }

@@ -95,11 +95,13 @@ class PrepareRequestSpec extends Specification {
         def bp = new JsonSlurper().parseText(msg.getProperty('backendBody'))
 
         then:
-        msg.getProperty('operation') == 'create'
+        msg.getProperty('operation') == 'write'
         msg.getBody(String) == ''
         msg.getHeaders().CamelHttpUri == ROOT + '/'
         msg.getHeaders()['x-csrf-token'] == 'Fetch'
-        msg.getProperty('createUri') == ROOT + '/A_BusinessPartner'
+        msg.getProperty('odataPath') == 'A_BusinessPartner'
+        msg.getProperty('tokenPath') == ''
+        msg.getProperty('tokenQuery') == 'sap-client=100'
         msg.getProperty('odataQuery') == 'sap-client=100'
 
         bp.BusinessPartnerCategory == '2'
@@ -128,7 +130,7 @@ class PrepareRequestSpec extends Specification {
         def supplier = bp.to_Supplier ?: [:]
 
         then:
-        msg.getProperty('operation') == 'create'
+        msg.getProperty('operation') == 'write'
         bp.to_BusinessPartnerRole*.BusinessPartnerRole == roles
         (supplier.to_SupplierCompany ?: [])*.CompanyCode == companies
         (supplier.to_SupplierPurchasingOrg ?: [])*.PurchasingOrganization == porgs
@@ -194,7 +196,7 @@ class PrepareRequestSpec extends Specification {
         def bp = new JsonSlurper().parseText(msg.getProperty('backendBody'))
 
         then:
-        msg.getProperty('operation') == 'create'
+        msg.getProperty('operation') == 'write'
         bp.to_BusinessPartnerRole*.BusinessPartnerRole == ['FLVN01', 'BBP000']
     }
 
@@ -328,7 +330,7 @@ class PrepareRequestSpec extends Specification {
         def msg = script.processData(request('POST', 'suppliers', '', example('supplier-response.json')))
 
         then:
-        msg.getProperty('operation') == 'create'
+        msg.getProperty('operation') == 'write'
     }
 
     @Unroll
@@ -380,14 +382,14 @@ class PrepareRequestSpec extends Specification {
 
         then:
         msg.getProperty('operation') == operation
-        operation == 'create' || (msg.getHeaders().CamelHttpResponseCode == 415 && json(msg).error.code == 'UNSUPPORTED_MEDIA_TYPE')
+        operation == 'write' || (msg.getHeaders().CamelHttpResponseCode == 415 && json(msg).error.code == 'UNSUPPORTED_MEDIA_TYPE')
 
         where:
         contentType                       | operation | outcome
-        null                              | 'create'  | 'accepted'
-        'application/json'                | 'create'  | 'accepted'
-        'application/json; charset=UTF-8' | 'create'  | 'accepted'
-        'application/merge-patch+json'    | 'create'  | 'accepted'
+        null                              | 'write'   | 'accepted'
+        'application/json'                | 'write'   | 'accepted'
+        'application/json; charset=UTF-8' | 'write'   | 'accepted'
+        'application/merge-patch+json'    | 'write'   | 'accepted'
         'text/xml'                        | 'reject'  | 'rejected'
         'application/x-www-form-urlencoded' | 'reject' | 'rejected'
     }
@@ -407,8 +409,9 @@ class PrepareRequestSpec extends Specification {
         where:
         method   | path          | allow
         'DELETE' | 'suppliers'   | 'GET, POST'
-        'POST'   | 'suppliers/1' | 'GET'
-        'PATCH'  | 'suppliers/1' | 'GET'
+        'PATCH'  | 'suppliers'   | 'GET, POST'
+        'POST'   | 'suppliers/1' | 'GET, PATCH'
+        'DELETE' | 'suppliers/1' | 'GET, PATCH'
     }
 
     def "search problems carry reason codes and list the supported parameters"() {

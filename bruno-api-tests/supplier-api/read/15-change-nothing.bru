@@ -1,0 +1,40 @@
+meta {
+  name: Change without a difference (200, nothing written)
+  type: http
+  seq: 15
+}
+
+patch {
+  url: {{supplierApiUrl}}/suppliers/{{testSupplierId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.supplierNumber: isString
+}
+
+tests {
+  test("answers with the supplier as it is stored", function () {
+    expect(res.body.id).to.equal(String(bru.getEnvVar("testSupplierId")));
+    expect(res.body.address.city).to.be.a("string").and.not.empty;
+    expect(res.body.companyCodes).to.be.an("array");
+  });
+
+  test("no OData internals leak into the answer", function () {
+    const text = JSON.stringify(res.body);
+    expect(text).to.not.contain("__metadata");
+    expect(text).to.not.contain("to_Supplier");
+  });
+}
+
+docs {
+  A change that names no field differs in nothing from what is stored, so nothing is
+  written. The call still takes the whole way of a change (read the supplier, send a
+  batch to the ERP system, read the answer), which makes it a safe test of that way.
+}

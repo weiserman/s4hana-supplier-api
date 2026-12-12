@@ -3,12 +3,13 @@ info:
   title: Supplier API
   version: 1.0.0
   description: |
-    Search, read and create suppliers in the ERP system (SAP S/4HANA): the companies
-    and people a business buys from. One flat JSON document per supplier. No SAP
+    Search, read, create and change suppliers in the ERP system (SAP S/4HANA): the
+    companies and people a business buys from. One flat JSON document per supplier. No SAP
     knowledge is needed; what the ERP system requires and you do not send is filled
     with the defaults of the installation.
 
-    - `GET /suppliers` searches, `GET /suppliers/{id}` reads, `POST /suppliers` creates.
+    - `GET /suppliers` searches, `GET /suppliers/{id}` reads, `POST /suppliers` creates,
+      `PATCH /suppliers/{id}` changes.
     - Requests and answers are JSON (`application/json`).
     - The version is part of the address (`/v1`). Within a version only additions are
       made: new optional fields, new error codes. Ignore fields you do not know.
@@ -56,6 +57,7 @@ info:
     | Status | Meaning | What to do |
     |---|---|---|
     | 400, 404, 405, 415 | The request is wrong. Nothing was sent to the ERP system. | Correct the request. |
+    | 409 | Somebody else changed the supplier at the same moment. Nothing was changed. | Send the request again. |
     | 422 | The request is well-formed, but the ERP system does not accept the data (for example an account that does not exist). | Correct the values named in `details`. |
     | 401, 403 | The API credentials are missing, wrong or not permitted. Answered by the platform before the API runs, so the body is not the JSON above. | Check your credentials. |
     | 500, 502 | The API or the ERP system failed. Not caused by the request. | Contact support with the `correlationId`. |
@@ -65,20 +67,21 @@ info:
 
     | Status | `code` | What happened | What to do |
     |---|---|---|---|
-    | 400 | `VALIDATION_FAILED` | The supplier in a create is incomplete or wrong. | Correct every entry in `details`. |
-    | 400 | `INVALID_JSON` | The body of a create is empty or not a JSON object. | Send one JSON object. |
+    | 400 | `VALIDATION_FAILED` | The supplier in a create or change is incomplete or wrong. | Correct every entry in `details`. |
+    | 400 | `INVALID_JSON` | The body of a create or change is empty or not a JSON object. | Send one JSON object. |
     | 400 | `INVALID_QUERY` | A search parameter is unknown or has a wrong value. | Correct every entry in `details`. |
     | 400 | `INVALID_ID` | The id in the address cannot be a supplier id. | Use 1 to 10 letters, digits, `_`, `-` or `.`. |
     | 404 | `SUPPLIER_NOT_FOUND` | No supplier has this id. | Check the id, or search for the supplier. |
     | 404 | `RESOURCE_NOT_FOUND` | The address does not exist. | Use `/suppliers` or `/suppliers/{id}`. |
     | 405 | `METHOD_NOT_ALLOWED` | The address exists, but not with this HTTP method. | Use a method from the `Allow` header. |
-    | 415 | `UNSUPPORTED_MEDIA_TYPE` | The body of a create is not declared as JSON. | Send `Content-Type: application/json`. |
+    | 409 | `CONFLICT` | The supplier was changed by somebody else while your change was being made. | Send the request again. |
+    | 415 | `UNSUPPORTED_MEDIA_TYPE` | The body of a create or change is not declared as JSON. | Send `Content-Type: application/json`. |
     | 422 | `BACKEND_VALIDATION_FAILED` | The ERP system rejected the data, e.g. an account it does not know. | Correct the values named in `details`. |
     | 500 | `INTERNAL_ERROR` | A defect in the API. | Contact support with the `correlationId`. |
     | 502 | `BACKEND_ERROR` | The ERP system failed. | Contact support with the `correlationId`. |
     | 502 | `BACKEND_AUTHORIZATION_FAILED` | The API itself cannot sign in to the ERP system. Not your credentials. | Contact support with the `correlationId`. |
     | 503 | `BACKEND_UNAVAILABLE` | The ERP system cannot be reached. | Wait for the seconds in `Retry-After`, then try again. |
-    | 504 | `BACKEND_TIMEOUT` | The ERP system did not answer in time. | Read and search: try again. Create: search for the supplier first, it may exist. |
+    | 504 | `BACKEND_TIMEOUT` | The ERP system did not answer in time. | Read, search and change: try again. Create: search for the supplier first, it may exist. |
 
     New codes can be added. Treat a code you do not know by its status code.
 servers:
@@ -91,7 +94,7 @@ security:
   - oauth2: []
 tags:
   - name: Suppliers
-    description: Search, read and create suppliers.
+    description: Search, read, create and change suppliers.
 paths:
   /suppliers:
     get:
@@ -240,6 +243,73 @@ paths:
         '502': { $ref: '#/components/responses/BadGateway' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
         '504': { $ref: '#/components/responses/GatewayTimeout' }
+    patch:
+      operationId: updateSupplier
+      tags: [Suppliers]
+      summary: Change a supplier
+      description: |
+        Changes the fields you send and leaves everything else as it is. The change is
+        all or nothing: after an error, nothing was changed.
+
+        - Send only what changes. A field you leave out keeps its value.
+        - A text field sent as `""` or `null` is emptied. `name`, `firstName`, `lastName`, `address.city` and `address.country` cannot be emptied.
+        - `address`: the fields you send are changed. `phone` or `email` sent as `""` removes the entry.
+        - `taxNumbers`, `companyCodes`, `purchasingOrgs`: an entry that exists (same `type`, `companyCode` or `purchasingOrg`) is changed, any other entry is added. Entries you do not send stay as they are. Entries cannot be removed.
+        - `roles`: roles the supplier does not have yet are added. Roles cannot be removed.
+        - A new entry for the default organization takes the configured account, terms and currency for every field it leaves out, as in a create. A new entry for any other organization is sent exactly as given.
+        - `id`, `supplierNumber`, `category`, `grouping`, `accountGroup`, `blocked` and the other read-only fields cannot be changed. They are accepted and ignored, so you can read a supplier, change it and send it back. For the same reason `name` and `name2` are ignored for a person, `firstName` and `lastName` for an organization. An `id` in the body must be the id in the address.
+        - If nothing differs from what is stored, nothing is written and the supplier is returned.
+        - The answer is the supplier with your change applied. The ERP system stores a change a moment after it accepts it, so a read sent right behind the answer can still show the old values for an instant. Values the ERP system derives from your change show on a later read.
+        - Sending the same change twice is safe.
+        - There is no check against the version you read: when two callers change the same supplier, the later change wins, field by field.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Supplier id, as returned in `id` by a create or a search.
+          schema: { type: string, pattern: '^[A-Za-z0-9_.\-]{1,10}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierUpdate' }
+            examples:
+              changeFields:
+                summary: New street and phone number, other payment terms in one company code.
+                value: { $ref: '../examples/update-supplier-request.json' }
+              addOrganization:
+                summary: Extend the supplier to another company code and purchasing organization.
+                value: { $ref: '../examples/update-supplier-extend-request.json' }
+      responses:
+        '200':
+          description: The supplier with the change applied.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+              example: { $ref: '../examples/supplier-response.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '504':
+          description: |
+            The ERP system did not answer in time. The change may or may not have been
+            made. Sending the same change again is safe, so `retryable` is true.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { $ref: '../examples/errors/backend-timeout-update.json' }
 components:
   securitySchemes:
     basicAuth:
@@ -271,7 +341,7 @@ components:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
           examples:
             validationFailed:
-              summary: Create with wrong and misspelled fields (`VALIDATION_FAILED`).
+              summary: Create with wrong and misspelled fields (`VALIDATION_FAILED`). A change is checked the same way.
               value: { $ref: '../examples/errors/validation-failed.json' }
             invalidJson:
               summary: Create with a body that is not JSON (`INVALID_JSON`).
@@ -318,6 +388,19 @@ components:
             methodNotAllowed:
               summary: DELETE on a supplier (`METHOD_NOT_ALLOWED`).
               value: { $ref: '../examples/errors/method-not-allowed.json' }
+    Conflict:
+      description: |
+        The supplier was changed by somebody else while your change was being made.
+        Nothing was changed. Send the request again.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            conflict:
+              summary: Two changes to one supplier at the same moment (`CONFLICT`).
+              value: { $ref: '../examples/errors/conflict.json' }
     UnsupportedMediaType:
       description: The request body is not JSON.
       headers:
@@ -332,7 +415,7 @@ components:
     UnprocessableEntity:
       description: |
         The request is well-formed, but the ERP system does not accept the data. Nothing
-        was created. Each entry of `details` is one message of the ERP system; `field`
+        was created or changed. Each entry of `details` is one message of the ERP system; `field`
         is set where the API knows which request field it is about.
       headers:
         X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
@@ -466,6 +549,47 @@ components:
         purchasingOrgs:
           type: array
           items: { $ref: '#/components/schemas/PurchasingOrg' }
+    AddressUpdate:
+      type: object
+      description: The address fields to change. `phone` or `email` sent as `""` removes the entry.
+      properties:
+        street: { type: string, maxLength: 60, nullable: true }
+        houseNumber: { type: string, maxLength: 10, nullable: true }
+        postalCode: { type: string, maxLength: 10, nullable: true }
+        city: { type: string, maxLength: 40 }
+        region: { type: string, maxLength: 3, nullable: true }
+        country: { type: string, description: ISO 3166-1 alpha-2, minLength: 2, maxLength: 2 }
+        phone: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+    SupplierUpdate:
+      type: object
+      description: |
+        Only the fields to change. Read-only fields of a supplier (`id`, `supplierNumber`,
+        `category`, `grouping`, `accountGroup`, `blocked`) may be sent and are ignored.
+      properties:
+        name: { type: string, maxLength: 40, description: Organizations only. }
+        name2: { type: string, maxLength: 40, nullable: true, description: Organizations only. }
+        firstName: { type: string, maxLength: 40, description: Persons only. }
+        lastName: { type: string, maxLength: 40, description: Persons only. }
+        searchTerm: { type: string, maxLength: 20, nullable: true }
+        language: { type: string, description: ISO 639-1, minLength: 2, maxLength: 2, nullable: true }
+        roles:
+          type: array
+          description: Roles to add, e.g. `FLVN01` to allow purchasing. Roles the supplier already has are ignored.
+          items: { type: string, minLength: 1, maxLength: 6 }
+        address: { $ref: '#/components/schemas/AddressUpdate' }
+        taxNumbers:
+          type: array
+          description: Tax numbers to change (same `type`) or add.
+          items: { $ref: '#/components/schemas/TaxNumber' }
+        companyCodes:
+          type: array
+          description: Company codes to change (same `companyCode`) or add.
+          items: { $ref: '#/components/schemas/CompanyCode' }
+        purchasingOrgs:
+          type: array
+          description: Purchasing organizations to change (same `purchasingOrg`) or add.
+          items: { $ref: '#/components/schemas/PurchasingOrg' }
     Supplier:
       type: object
       properties:
@@ -540,6 +664,7 @@ components:
                 - RESOURCE_NOT_FOUND
                 - SUPPLIER_NOT_FOUND
                 - METHOD_NOT_ALLOWED
+                - CONFLICT
                 - UNSUPPORTED_MEDIA_TYPE
                 - BACKEND_VALIDATION_FAILED
                 - INTERNAL_ERROR

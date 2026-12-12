@@ -1,0 +1,8 @@
+{
+  "companyCodes": [
+    { "companyCode": "1010", "reconciliationAccount": "21100000", "paymentTerms": "0004" }
+  ],
+  "purchasingOrgs": [
+    { "purchasingOrg": "1010", "currency": "EUR", "paymentTerms": "0004" }
+  ]
+}

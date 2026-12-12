@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "BACKEND_TIMEOUT",
+        "message": "The ERP system did not answer in time. The change may or may not have been made. Sending the same request again is safe.",
+        "retryable": true,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

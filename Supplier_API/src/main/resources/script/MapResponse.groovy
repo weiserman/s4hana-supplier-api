@@ -13,6 +13,10 @@ import groovy.json.JsonSlurper
  *   operationDetail = read    -> supplier            (404 if the BP is not a supplier)
  *   operationDetail = search  -> { items, count, total, top, skip }
  *   operationDetail = create  -> supplier, HTTP 201, Location header
+ *   operationDetail = update  -> supplier, HTTP 200. The backend answer is a $batch response:
+ *                                the answers of the changeset, or of a read when nothing was to change.
+ *                                After a changeset the supplier comes from the property expectedSupplier
+ *                                (see prepareWrite), because the backend saves asynchronously.
  *
  * handleException is the entry point of the exception subprocess: anything that throws
  * (backend unreachable, timeout, a defect in a script) ends there and is answered in the
@@ -39,7 +43,9 @@ def Message processData(Message message) {
 
     def id = text(message.getProperty('supplierId'), '')
     def out
-    if (status >= 400) {
+    if (detail == 'update') {
+        out = mapUpdate(message, status, raw, json, id)
+    } else if (status >= 400) {
         out = mapError(status, json, detail, id)
     } else if (!(json instanceof Map) || !(json.d instanceof Map)) {
         out = failure('BACKEND_ERROR')
@@ -105,6 +111,97 @@ def respond(Message message, Map out) {
     message.setHeader('x-csrf-token', '')
     if (cid) message.setHeader('X-Correlation-ID', cid)
     message.setBody(JsonOutput.toJson(out.body))
+}
+
+// ---------------------------------------------------------------- update ($batch)
+
+def mapUpdate(Message message, int status, String raw, Object json, String id) {
+    // The read before the change failed (see prepareWrite in PrepareRequest.groovy): nothing was changed.
+    def preRead = toInt(message.getProperty('preReadStatus'), 200)
+    if (preRead >= 400) {
+        return mapError(preRead, errorBody(text(message.getProperty('preReadBody'), '')), 'update', id)
+    }
+    // The $batch request as a whole was refused.
+    if (status >= 400) {
+        return mapError(status, json ?: errorBody(raw), 'update', id)
+    }
+
+    def parts = batchParts(raw)
+    if (!parts) {
+        return failure('BACKEND_ERROR')
+    }
+    // A changeset that fails is answered with one error for the whole changeset.
+    def failed = parts.find { it.status >= 400 }
+    if (failed) {
+        return mapError(failed.status, errorBody(failed.body), 'update', id)
+    }
+    // Changed: the supplier as prepareWrite expects it after the save. Nothing to change: the read of the batch.
+    def expected = text(message.getProperty('expectedSupplier'), '')
+    def read = errorBody(expected ?: parts.last().body)
+    if (!(read instanceof Map) || !(read.d instanceof Map)) {
+        return failure('BACKEND_ERROR')
+    }
+    if (!expected && !read.d.Supplier) {
+        return failure('SUPPLIER_NOT_FOUND', "'${id}' exists as a business partner but is not set up as a supplier.".toString())
+    }
+    return [status: 200, body: mapSupplier(read.d)]
+}
+
+// The single answers inside a $batch response, in order: [status, body].
+def batchParts(String raw) {
+    def parts = []
+    def lines = (raw ?: '').split('\r?\n', -1) as List
+    def i = 0
+    while (i < lines.size()) {
+        def m = (lines[i] =~ /^HTTP\/1\.[01] (\d{3})/)
+        if (!m.find()) {
+            i++
+            continue
+        }
+        def status = Integer.parseInt(m.group(1))
+        i++
+        while (i < lines.size() && lines[i].trim()) i++      // headers of the answer
+        def body = []
+        while (i < lines.size() && !lines[i].startsWith('--')) {
+            body << lines[i]
+            i++
+        }
+        parts << [status: status, body: body.join('\n').trim()]
+    }
+    return parts
+}
+
+// A backend body as a map: JSON, or an OData error in XML (the default format inside a $batch).
+def errorBody(String body) {
+    def t = (body ?: '').trim()
+    if (t.startsWith('{')) {
+        try {
+            return new JsonSlurper().parseText(t)
+        } catch (Exception ignored) {
+            return null
+        }
+    }
+    if (!t.startsWith('<')) return null
+    def lead = firstMatch(t, /<message[^>]*>([^<]*)<\/message>/)
+    if (!lead) return null
+    def details = []
+    def m = (t =~ /(?s)<errordetail>(.*?)<\/errordetail>/)
+    while (m.find()) {
+        def block = m.group(1)
+        details << [code    : firstMatch(block, /<code>([^<]*)<\/code>/) ?: '',
+                    message : unescapeXml(firstMatch(block, /<message[^>]*>([^<]*)<\/message>/) ?: ''),
+                    severity: firstMatch(block, /<severity>([^<]*)<\/severity>/) ?: 'error']
+    }
+    return [error: [code: firstMatch(t, /<code>([^<]*)<\/code>/) ?: '', message: [value: unescapeXml(lead)], innererror: [errordetails: details]]]
+}
+
+def firstMatch(String s, Object pattern) {
+    def m = (s =~ pattern)
+    return m.find() ? m.group(1) : null
+}
+
+def unescapeXml(String s) {
+    return s.replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"').replace('&apos;', "'").replace('&amp;', '&')
 }
 
 // ---------------------------------------------------------------- success mapping
@@ -199,6 +296,8 @@ def mapAddress(Map a) {
 def catalogue() {
     return [
         SUPPLIER_NOT_FOUND          : [404, false, 'No supplier with this id exists.'],
+        CONFLICT                    : [409, true, 'The supplier was changed by somebody else while your change was being made. ' +
+                'Nothing was changed. Send the request again.'],
         BACKEND_VALIDATION_FAILED   : [422, false, 'The ERP system did not accept the supplier data. The reasons are listed in details.'],
         INTERNAL_ERROR              : [500, false, 'The API failed unexpectedly. This is not caused by your request. ' +
                 'If it happens again, contact support and quote the correlationId.'],
@@ -226,8 +325,12 @@ def mapError(int status, Object json, String detail, String id) {
     def reasons = backendMessages(err).collect { backendDetail(it) }
 
     if (status == 404) {
-        // A missing supplier on a read. On search or create a 404 means the service path is wrong.
-        return detail == 'read' ? failure('SUPPLIER_NOT_FOUND', "No supplier with id '${id}' exists.".toString()) : failure('BACKEND_ERROR')
+        // A missing supplier on a read or update. On search or create a 404 means the service path is wrong.
+        return detail in ['read', 'update'] ? failure('SUPPLIER_NOT_FOUND', "No supplier with id '${id}' exists.".toString()) : failure('BACKEND_ERROR')
+    }
+    if (status == 409 || status == 412 || status == 423) {
+        // 412: the ETag sent with the change no longer matches, so the supplier was changed in between.
+        return failure('CONFLICT')
     }
     if (status == 400) {
         // With business messages the data was rejected and the caller can correct it.
@@ -248,11 +351,17 @@ def mapError(int status, Object json, String detail, String id) {
 }
 
 // A create that timed out may have gone through, so it must not be repeated blindly.
+// An update can be repeated: only what still differs is written.
 def timeout(String detail) {
-    return detail == 'create' ?
-            failure('BACKEND_TIMEOUT', 'The ERP system did not answer in time. The supplier may or may not have been created. ' +
-                    'Search for it before sending the request again.', null, false) :
-            failure('BACKEND_TIMEOUT')
+    if (detail == 'create') {
+        return failure('BACKEND_TIMEOUT', 'The ERP system did not answer in time. The supplier may or may not have been created. ' +
+                'Search for it before sending the request again.', null, false)
+    }
+    if (detail == 'update') {
+        return failure('BACKEND_TIMEOUT', 'The ERP system did not answer in time. The change may or may not have been made. ' +
+                'Sending the same request again is safe.')
+    }
+    return failure('BACKEND_TIMEOUT')
 }
 
 // Business messages of an OData V2 error: the leading message plus innererror.errordetails,

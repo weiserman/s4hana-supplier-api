@@ -14,7 +14,7 @@ The flow reaches the tenant through the **Git integration of Integration Suite**
 
 1. Change files in the repository, run `./scripts/test.ps1 -Unit`, commit and push.
 2. In the tenant: package → **Artifacts** → row menu (**…**) of the flow → **Git Pull**, then **Deploy** from the same menu. The artifact row shows the bound repository and branch.
-3. Wait until the runtime status is *Started*, then run `./scripts/test.ps1` (add `-Write` for the create tests).
+3. Wait until the runtime status is *Started*, then run `./scripts/test.ps1` (add `-Write` for the create and change tests).
 
 **Do not edit the flow in the tenant** (editor or Configure). A tenant copy that was changed there can neither be pushed ("Your artifact is behind the latest commits on the <main> branch") nor pulled ("The pull operation cannot be performed due to conflicts with the remote integration flow"), even when `main` holds the same change. Change system-specific defaults in `parameters.prop` in the repository instead.
 
@@ -26,9 +26,9 @@ The flow XML of `Supplier_API` was authored in the repository, not exported from
 
 | Check | Expected |
 |---|---|
-| Flow opens without validation errors | 1 sender, 3 receivers (`S4_Token`, `S4_Create`, `S4_Query`), router with *Create*, *Query*, default *Rejected*, and the exception subprocess |
-| HTTP receiver adapters | Address, query, method (GET / POST / GET), credential name, proxy type, timeout and **Throw Exception on Failure = off** are filled. The adapter version in the XML is 1.17.0; if the tenant offers a different version, let the editor migrate it. |
-| Request / response header allow-lists | Token: request `Accept\|x-csrf-token`, response `x-csrf-token`. Create: request `Accept\|Content-Type\|x-csrf-token`. Query: request `Accept`. |
+| Flow opens without validation errors | 1 sender, 3 receivers (`S4_Token`, `S4_Write`, `S4_Query`), router with *Write*, *Query*, default *Rejected*, and the exception subprocess; *Prepare Write Request* is a script step with function `prepareWrite` |
+| HTTP receiver adapters | Address (token and write end in `${property.tokenPath}` and `${property.odataPath}`), query, method (GET / POST / GET), credential name, proxy type, timeout and **Throw Exception on Failure = off** are filled. The adapter version in the XML is 1.17.0; if the tenant offers a different version, let the editor migrate it. |
+| Request / response header allow-lists | Token: request `Accept\|x-csrf-token`, response `x-csrf-token`. Write: request `Accept\|Content-Type\|x-csrf-token`. Query: request `Accept`. |
 | Runtime configuration | HTTP Session Handling = *On Exchange*; Allowed Headers = `Accept\|Content-Type\|Accept-Language` |
 | Configure dialog | All 18 parameters are listed |
 

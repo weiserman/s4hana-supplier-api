@@ -1,0 +1,60 @@
+meta {
+  name: Change created supplier
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{supplierApiUrl}}/suppliers/{{createdSupplierId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name2": "Changed by Bruno",
+    "address": {
+      "street": "Page Mill Road",
+      "houseNumber": "1501",
+      "phone": "+1 650 555 0199"
+    },
+    "companyCodes": [
+      { "companyCode": "{{testCompanyCode}}", "paymentTerms": "0001" }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.searchTerm: eq ZTEST
+  res.body.address.street: eq Page Mill Road
+  res.body.address.city: eq Palo Alto
+}
+
+tests {
+  test("is the supplier created in this run", function () {
+    expect(res.body.id).to.equal(String(bru.getVar("createdSupplierId")));
+  });
+
+  test("the fields sent were changed", function () {
+    expect(res.body.name2).to.equal("Changed by Bruno");
+    expect(String(res.body.address.houseNumber)).to.equal("1501");
+    expect(res.body.address.phone).to.be.a("string").and.not.empty;
+    const company = res.body.companyCodes.find((c) => c.companyCode === bru.getEnvVar("testCompanyCode"));
+    expect(String(company.paymentTerms)).to.equal("0001");
+  });
+
+  test("everything else stayed as it was", function () {
+    expect(res.body.address.email).to.equal("bruno-test@example.com");
+    expect(String(res.body.address.postalCode)).to.equal("94304");
+    expect(String(res.body.purchasingOrgs[0].paymentTerms)).to.equal("0004");
+    expect(res.body.roles).to.include.members(["FLVN00", "FLVN01"]);
+  });
+}
+
+docs {
+  Only the fields in the request change: second name line, street, house number and
+  payment terms of one company code. The phone number is new and is added.
+  The answer is the supplier with the change applied. The ERP system stores the change
+  a moment later, which is why the next request waits before it reads.
+}

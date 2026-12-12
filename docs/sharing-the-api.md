@@ -29,7 +29,7 @@ Nothing in the package names the tenant, the integration flow, S/4 objects or cr
 |---|---|---|
 | Address | The runtime address of the tenant, `/http/supplier-api/v1` | An API proxy with its own address in front of the integration flow |
 | Credentials | One service key (client ID and secret) per partner, on a service instance with the role the sender adapter asks for (parameter *Sender User Role*) | An application per partner in Developer Hub; the partner gets an API key or OAuth client there |
-| Limiting a partner | Not possible per operation; everyone with the role can search, read and create | Policies on the proxy: verify the key, quota, spike arrest, allowed methods and paths |
+| Limiting a partner | Not possible per operation; everyone with the role can search, read, create and change | Policies on the proxy: verify the key, quota, spike arrest, allowed methods and paths |
 | Onboarding | By hand: create the key, send it over a secure channel, send the package | Self-service: the partner signs up in Developer Hub, reads the documentation there and subscribes to a product |
 | Documentation | The package | The same OpenAPI file, shown in Developer Hub |
 | Effort | None beyond what exists | API Management capability, an API provider for Cloud Integration, the proxy, a product |
@@ -40,7 +40,7 @@ Route B in Integration Suite terms: create an API provider of type Cloud Integra
 ## Decide before the first partner
 
 1. **What a partner may see.** Search and read return every supplier, with address, tax numbers and payment terms. That is right for an internal system and wrong for a vendor, who would see its competitors. Either give vendors create only (possible with route B, by allowing only `POST /suppliers` on their product) or add scoping to the flow first. The API has no notion of "the caller's own supplier" today.
-2. **What a partner may create.** A create writes a supplier straight into the ERP system with the defaults of the installation, without approval. If vendor-submitted data needs a check first, the create has to end in a request or a blocked supplier instead; that is a change to the flow, not to the documentation.
+2. **What a partner may create.** A create writes a supplier straight into the ERP system with the defaults of the installation, without approval. If vendor-submitted data needs a check first, the create has to end in a request or a blocked supplier instead; that is a change to the flow, not to the documentation. A change (`PATCH /suppliers/{id}`) is stored the same way, for any supplier whose id the caller knows; with route B it can be left out of a partner's product.
 3. **A test system.** Partners need an address that does not write into production, with the same contract. The package can be built once per environment with a different `-ServerUrl`.
 4. **Credentials.** One set per partner, never shared, sent separately from the package, with a way to revoke them.
 5. **Limits.** A quota per partner, so that a faulty client cannot load the ERP system. Only route B offers this.

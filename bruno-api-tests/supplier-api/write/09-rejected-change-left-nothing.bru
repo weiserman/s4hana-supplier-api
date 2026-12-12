@@ -1,0 +1,23 @@
+meta {
+  name: Rejected change left nothing behind
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers/{{createdSupplierId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.address.street: eq Page Mill Road
+}
+
+tests {
+  test("the account of the company code is unchanged", function () {
+    const company = res.body.companyCodes.find((c) => c.companyCode === bru.getEnvVar("testCompanyCode"));
+    expect(String(company.reconciliationAccount)).to.not.equal("99999999");
+  });
+}

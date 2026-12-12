@@ -13,5 +13,10 @@ delete {
 assert {
   res.status: eq 405
   res.body.error.code: eq METHOD_NOT_ALLOWED
-  res.headers.allow: eq GET
+}
+
+tests {
+  test("the Allow header lists what the address supports", function () {
+    expect(res.getHeader("allow")).to.equal("GET, PATCH");
+  });
 }

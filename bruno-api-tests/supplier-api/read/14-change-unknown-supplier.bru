@@ -1,0 +1,30 @@
+meta {
+  name: Change unknown supplier (404, nothing written)
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{supplierApiUrl}}/suppliers/ZZNOTFOUND
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "searchTerm": "ZTEST"
+  }
+}
+
+assert {
+  res.status: eq 404
+  res.body.error.code: eq SUPPLIER_NOT_FOUND
+  res.body.error.retryable: eq false
+}
+
+tests {
+  test("the message names the id and no SAP internals", function () {
+    expect(res.body.error.message).to.contain("ZZNOTFOUND");
+    expect(res.body.error.message).to.not.contain("A_BusinessPartner");
+  });
+}

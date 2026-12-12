@@ -1,0 +1,27 @@
+meta {
+  name: Read back changed supplier
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers/{{createdSupplierId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.name2: eq Changed by Bruno
+  res.body.address.street: eq Page Mill Road
+  res.body.address.city: eq Palo Alto
+}
+
+tests {
+  test("the change is stored", function () {
+    expect(String(res.body.address.houseNumber)).to.equal("1501");
+    expect(res.body.address.phone).to.be.a("string").and.not.empty;
+    const company = res.body.companyCodes.find((c) => c.companyCode === bru.getEnvVar("testCompanyCode"));
+    expect(String(company.paymentTerms)).to.equal("0001");
+  });
+}

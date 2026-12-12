@@ -4,7 +4,7 @@
 #
 #   ./scripts/test.sh                                # unit tests + read-only API tests
 #   ./scripts/test.sh --unit                         # unit tests only (no tenant needed)
-#   ./scripts/test.sh --write                        # also the create tests (writes ZTEST suppliers to S/4)
+#   ./scripts/test.sh --write                        # also the create and change tests (writes ZTEST suppliers to S/4)
 #   ./scripts/test.sh --folder supplier-api/examples # create examples (writes 5 ZTEST suppliers to S/4)
 set -euo pipefail
 
@@ -40,6 +40,6 @@ cd "$root/bruno-api-tests"
 echo "== Bruno: $folder =="
 bru run "$folder" -r --env "$environment"
 if [ "$write" -eq 1 ]; then
-    echo '== Bruno: supplier-api/write (creates test suppliers) =='
+    echo '== Bruno: supplier-api/write (creates and changes test suppliers) =='
     bru run supplier-api/write -r --env "$environment"
 fi

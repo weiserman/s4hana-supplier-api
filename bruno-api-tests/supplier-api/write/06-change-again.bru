@@ -1,0 +1,41 @@
+meta {
+  name: Same change again (200, nothing left to write)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{supplierApiUrl}}/suppliers/{{createdSupplierId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name2": "Changed by Bruno",
+    "address": {
+      "street": "Page Mill Road",
+      "houseNumber": "1501"
+    },
+    "companyCodes": [
+      { "companyCode": "{{testCompanyCode}}", "paymentTerms": "0001" }
+    ]
+  }
+}
+
+script:pre-request {
+  // The ERP system stores the change of the request before a moment after answering it.
+  // Sent at once, this request would still read the old supplier and be answered 409.
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+}
+
+assert {
+  res.status: eq 200
+  res.body.name2: eq Changed by Bruno
+  res.body.address.street: eq Page Mill Road
+}
+
+docs {
+  Repeating a change is safe: the API compares the request with what is stored and
+  writes only what differs, which is nothing here.
+}

@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "CONFLICT",
+        "message": "The supplier was changed by somebody else while your change was being made. Nothing was changed. Send the request again.",
+        "retryable": true,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}
