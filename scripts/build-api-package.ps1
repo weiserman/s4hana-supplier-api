@@ -122,9 +122,10 @@ Get-ChildItem (Join-Path $examples 'errors') -Filter *.json | Copy-Item -Destina
 if ($Html) {
     $specFile = Join-Path $OutDir 'supplier-api.openapi.yaml'
     $redocly = "@redocly/cli@$RedoclyVersion"   # in a variable: a bare @name is splatting in PowerShell
-    & npx --yes $redocly lint $specFile
+    $npx = if ($IsWindows) { 'npx.cmd' } else { 'npx' }   # on Windows plain npx is npx.ps1, which loses a package name that starts with @
+    & $npx --yes $redocly lint $specFile
     if ($LASTEXITCODE) { throw 'The packaged contract did not pass the OpenAPI linter.' }
-    & npx --yes $redocly build-docs $specFile --output (Join-Path $OutDir 'index.html')
+    & $npx --yes $redocly build-docs $specFile --output (Join-Path $OutDir 'index.html')
     if ($LASTEXITCODE) { throw 'Could not render index.html.' }
 }
 
