@@ -1,0 +1,36 @@
+meta {
+  name: Read supplier
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers/{{testSupplierId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.supplierNumber: isString
+  res.body.roles: isArray
+  res.body.address.country: isString
+}
+
+tests {
+  test("is the requested supplier", function () {
+    // compared as strings: assert eq would turn a numeric id into a number
+    expect(res.body.id).to.equal(String(bru.getEnvVar("testSupplierId")));
+  });
+
+  test("has supplier roles and company code data", function () {
+    expect(res.body.roles).to.include("FLVN00");
+    const codes = res.body.companyCodes.map((c) => c.companyCode);
+    expect(codes).to.include(bru.getEnvVar("testCompanyCode"));
+  });
+
+  test("returns JSON without OData structures", function () {
+    expect(res.getHeader("content-type")).to.contain("application/json");
+    expect(JSON.stringify(res.body)).to.not.contain("__metadata");
+  });
+}

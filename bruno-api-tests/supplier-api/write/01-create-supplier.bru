@@ -1,0 +1,88 @@
+meta {
+  name: Create supplier (organization)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "category": "organization",
+    "name": "Bruno Test Supplier {{runId}}",
+    "searchTerm": "ZTEST",
+    "language": "EN",
+    "roles": ["FLVN00", "FLVN01"],
+    "address": {
+      "street": "Hillview Avenue",
+      "houseNumber": "3410",
+      "postalCode": "94304",
+      "city": "Palo Alto",
+      "region": "CA",
+      "country": "US",
+      "email": "bruno-test@example.com"
+    },
+    "companyCodes": [
+      {
+        "companyCode": "{{testCompanyCode}}",
+        "reconciliationAccount": "21100000",
+        "paymentTerms": "0004"
+      }
+    ],
+    "purchasingOrgs": [
+      {
+        "purchasingOrg": "1710",
+        "currency": "USD",
+        "paymentTerms": "0004"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString().slice(-8));
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("createdSupplierId", String(res.body.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+  res.body.category: eq organization
+  res.body.searchTerm: eq ZTEST
+}
+
+tests {
+  test("Location header points at the new supplier", function () {
+    expect(res.getHeader("location")).to.equal("suppliers/" + res.body.id);
+  });
+
+  test("vendor roles of the request were assigned", function () {
+    expect(res.body.roles).to.include.members(["FLVN00", "FLVN01"]);
+  });
+
+  test("company code and purchasing data of the request were used", function () {
+    expect(String(res.body.companyCodes[0].paymentTerms)).to.equal("0004");
+    expect(String(res.body.purchasingOrgs[0].paymentTerms)).to.equal("0004");
+    expect(res.body.purchasingOrgs[0].currency).to.equal("USD");
+  });
+}
+
+docs {
+  Both vendor roles with their data given explicitly:
+
+  - FLVN00 (FI vendor): companyCodes - reconciliation account, payment terms
+  - FLVN01 (supplier, purchasing): purchasingOrgs - order currency, payment terms
+
+  Leave roles, companyCodes or purchasingOrgs out and the configured defaults
+  are used instead; send [] for companyCodes or purchasingOrgs to create none.
+  More variants are in the folder "Create examples".
+}

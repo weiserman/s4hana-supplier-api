@@ -1,0 +1,25 @@
+meta {
+  name: Search suppliers by name
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers?name=Supplier&category=organization&top=10
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.items: isArray
+}
+
+tests {
+  test("every hit contains the name fragment and is an organization", function () {
+    for (const s of res.body.items) {
+      expect(s.name.toLowerCase()).to.contain("supplier");
+      expect(s.category).to.equal("organization");
+    }
+  });
+}

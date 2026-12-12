@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "UNSUPPORTED_MEDIA_TYPE",
+        "message": "The request body must be JSON. Send the header \"Content-Type: application/json\".",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

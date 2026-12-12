@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "id": "EWM17-SU01",
+      "supplierNumber": "EWM17-SU01",
+      "category": "organization",
+      "name": "EWM Supplier 01",
+      "grouping": "BPAB",
+      "blocked": false,
+      "address": { "addressId": "23871", "city": "Palo Alto", "country": "US" }
+    }
+  ],
+  "count": 1,
+  "total": 1,
+  "top": 20,
+  "skip": 0
+}

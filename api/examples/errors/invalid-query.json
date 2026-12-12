@@ -1,0 +1,20 @@
+{
+    "error": {
+        "code": "INVALID_QUERY",
+        "message": "One or more query parameters are not valid. See details.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001",
+        "details": [
+            {
+                "field": "country",
+                "code": "UNKNOWN_PARAMETER",
+                "message": "This query parameter is not supported. Supported: name, searchTerm, supplierNumber, category, top, skip."
+            },
+            {
+                "field": "top",
+                "code": "OUT_OF_RANGE",
+                "message": "Use a whole number from 1 to 100."
+            }
+        ]
+    }
+}

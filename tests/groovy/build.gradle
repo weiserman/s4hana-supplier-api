@@ -1,0 +1,34 @@
+// Local unit tests for the Groovy scripts inside the iFlow bundles.
+// The scripts are loaded from the iFlow folders as-is; nothing is copied.
+// Note: Cloud Integration runs Groovy 2.4. Tests run on Groovy 4 (needed for Java 17+),
+// so keep the scripts free of Groovy 3+ syntax.
+
+plugins {
+    id 'groovy'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'org.apache.groovy:groovy:4.0.24'
+    testImplementation 'org.apache.groovy:groovy-json:4.0.24'
+    testImplementation platform('org.spockframework:spock-bom:2.3-groovy-4.0')
+    testImplementation 'org.spockframework:spock-core'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty 'supplierApiScripts', file('../../Supplier_API/src/main/resources/script').absolutePath
+    systemProperty 'apiExamples', file('../../api/examples').absolutePath
+    // -PupdateErrorExamples rewrites api/examples/errors from the script output (see ErrorExamplesSpec).
+    if (project.hasProperty('updateErrorExamples')) systemProperty 'updateErrorExamples', 'true'
+    inputs.dir('../../Supplier_API/src/main/resources/script')
+    inputs.dir('../../api/examples')
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+}

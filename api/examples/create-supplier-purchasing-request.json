@@ -1,0 +1,19 @@
+{
+  "category": "organization",
+  "name": "Pacific Components Trading Co.",
+  "searchTerm": "ZTEST",
+  "language": "EN",
+  "roles": ["FLVN01"],
+  "address": {
+    "street": "Embarcadero Road",
+    "houseNumber": "2100",
+    "postalCode": "94303",
+    "city": "Palo Alto",
+    "region": "CA",
+    "country": "US"
+  },
+  "companyCodes": [],
+  "purchasingOrgs": [
+    { "purchasingOrg": "1710", "currency": "USD", "paymentTerms": "0001" }
+  ]
+}

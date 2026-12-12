@@ -1,0 +1,30 @@
+{
+    "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "The supplier data is not valid. Correct the fields listed in details and send the request again.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001",
+        "details": [
+            {
+                "field": "serchTerm",
+                "code": "UNKNOWN_FIELD",
+                "message": "This field is not part of the supplier format. Check the spelling."
+            },
+            {
+                "field": "name",
+                "code": "REQUIRED",
+                "message": "This field is required."
+            },
+            {
+                "field": "address.country",
+                "code": "INVALID_FORMAT",
+                "message": "Use a two-letter ISO 3166-1 country code, for example US or DE."
+            },
+            {
+                "field": "purchasingOrgs[0].currency",
+                "code": "INVALID_FORMAT",
+                "message": "Use a three-letter ISO 4217 currency code, for example USD or EUR."
+            }
+        ]
+    }
+}

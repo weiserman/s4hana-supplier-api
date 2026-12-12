@@ -1,0 +1,63 @@
+meta {
+  name: Purchasing only - FLVN01, no company code data
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "category": "organization",
+    "name": "Pacific Components Trading Co. {{runId}}",
+    "searchTerm": "ZTEST",
+    "language": "EN",
+    "roles": ["FLVN01"],
+    "address": {
+      "street": "Embarcadero Road",
+      "houseNumber": "2100",
+      "postalCode": "94303",
+      "city": "Palo Alto",
+      "region": "CA",
+      "country": "US"
+    },
+    "companyCodes": [],
+    "purchasingOrgs": [
+      {
+        "purchasingOrg": "1710",
+        "currency": "USD",
+        "paymentTerms": "0001"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString().slice(-8));
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+}
+
+tests {
+  test("only the purchasing role was assigned", function () {
+    expect(res.body.roles).to.have.members(["FLVN01"]);
+  });
+
+  test("purchasing data was created, company code data was not", function () {
+    expect(res.body.purchasingOrgs).to.have.lengthOf(1);
+    expect(res.body.companyCodes).to.have.lengthOf(0);
+  });
+}
+
+docs {
+  A supplier that is set up for purchasing first: role FLVN01 with purchasing
+  organization data. "companyCodes": [] switches the default company code off;
+  leaving the field out would create it.
+}

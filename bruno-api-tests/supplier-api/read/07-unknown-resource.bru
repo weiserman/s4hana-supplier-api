@@ -1,0 +1,16 @@
+meta {
+  name: Unknown resource (404)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{supplierApiUrl}}/A_BusinessPartner
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+  res.body.error.code: eq RESOURCE_NOT_FOUND
+}

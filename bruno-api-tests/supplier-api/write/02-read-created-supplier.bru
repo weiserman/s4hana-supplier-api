@@ -1,0 +1,32 @@
+meta {
+  name: Read back created supplier
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers/{{createdSupplierId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.supplierNumber: isString
+  res.body.address.city: eq Palo Alto
+}
+
+tests {
+  test("is the supplier created in this run", function () {
+    // compared as strings: assert eq would turn a numeric id into a number
+    expect(res.body.id).to.equal(String(bru.getVar("createdSupplierId")));
+  });
+
+  test("supplier roles and organization data of the request were created", function () {
+    expect(res.body.roles).to.include.members(["FLVN00", "FLVN01"]);
+    expect(res.body.companyCodes.map((c) => c.companyCode)).to.include(bru.getEnvVar("testCompanyCode"));
+    expect(String(res.body.companyCodes[0].paymentTerms)).to.equal("0004");
+    expect(res.body.purchasingOrgs.length).to.be.at.least(1);
+    expect(String(res.body.purchasingOrgs[0].paymentTerms)).to.equal("0004");
+  });
+}

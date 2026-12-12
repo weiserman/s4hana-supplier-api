@@ -1,0 +1,99 @@
+meta {
+  name: Full - both vendor roles, all values explicit
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "category": "organization",
+    "name": "Acme Industrial Supplies Inc. {{runId}}",
+    "name2": "Western Region",
+    "searchTerm": "ZTEST",
+    "language": "EN",
+    "roles": ["FLVN00", "FLVN01"],
+    "address": {
+      "street": "Hillview Avenue",
+      "houseNumber": "3410",
+      "postalCode": "94304",
+      "city": "Palo Alto",
+      "region": "CA",
+      "country": "US",
+      "phone": "+1 650 555 0100",
+      "email": "ap@acme-industrial.example"
+    },
+    "companyCodes": [
+      {
+        "companyCode": "1710",
+        "reconciliationAccount": "21100000",
+        "paymentTerms": "0004",
+        "paymentMethods": "CDPT"
+      }
+    ],
+    "purchasingOrgs": [
+      {
+        "purchasingOrg": "1710",
+        "currency": "USD",
+        "paymentTerms": "0004",
+        "incoterms": "EXW",
+        "incotermsLocation": "Palo Alto"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString().slice(-8));
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+}
+
+tests {
+  test("both vendor roles were assigned", function () {
+    expect(res.body.roles).to.have.members(["FLVN00", "FLVN01"]);
+  });
+
+  test("company code data is the data of the request, not the defaults", function () {
+    expect(res.body.companyCodes).to.have.lengthOf(1);
+    const cc = res.body.companyCodes[0];
+    expect(String(cc.companyCode)).to.equal("1710");
+    expect(String(cc.paymentTerms)).to.equal("0004");
+    expect(cc.paymentMethods).to.equal("CDPT");
+  });
+
+  test("purchasing data is the data of the request, not the defaults", function () {
+    expect(res.body.purchasingOrgs).to.have.lengthOf(1);
+    const po = res.body.purchasingOrgs[0];
+    expect(String(po.purchasingOrg)).to.equal("1710");
+    expect(po.currency).to.equal("USD");
+    expect(String(po.paymentTerms)).to.equal("0004");
+    expect(po.incoterms).to.equal("EXW");
+  });
+
+  test("second name line and e-mail were stored", function () {
+    expect(res.body.name2).to.equal("Western Region");
+    expect(res.body.address.email).to.equal("ap@acme-industrial.example");
+  });
+}
+
+docs {
+  Every value is given, nothing is defaulted:
+
+  - roles FLVN00 (FI vendor) and FLVN01 (supplier, purchasing)
+  - companyCodes: the data behind FLVN00 - reconciliation account, payment
+    terms, payment methods
+  - purchasingOrgs: the data behind FLVN01 - order currency, payment terms,
+    incoterms
+
+  Payment terms 0004 differ from the configured defaults (NT30 / 0001), so the
+  response proves the request values were used.
+}

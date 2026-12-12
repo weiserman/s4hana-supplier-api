@@ -1,0 +1,594 @@
+openapi: 3.0.3
+info:
+  title: Supplier API
+  version: 1.0.0
+  description: |
+    Search, read and create suppliers in the ERP system (SAP S/4HANA): the companies
+    and people a business buys from. One flat JSON document per supplier. No SAP
+    knowledge is needed; what the ERP system requires and you do not send is filled
+    with the defaults of the installation.
+
+    - `GET /suppliers` searches, `GET /suppliers/{id}` reads, `POST /suppliers` creates.
+    - Requests and answers are JSON (`application/json`).
+    - The version is part of the address (`/v1`). Within a version only additions are
+      made: new optional fields, new error codes. Ignore fields you do not know.
+
+    ## The supplier in plain words
+
+    | Field | Meaning |
+    |---|---|
+    | `id` | The number of the supplier in the ERP system. Assigned on create. Use it to read the supplier. |
+    | `supplierNumber` | The account number accounting and purchasing use. Usually equal to `id`. Assigned a moment after the create, so it is missing in the answer to a create; read the supplier to get it. |
+    | `category` | `organization` (a company, give `name`) or `person` (give `firstName` and `lastName`). |
+    | `searchTerm` | A short keyword to find the supplier again. Stored in upper case. |
+    | `address` | One address. `city` and `country` are required. |
+    | `taxNumbers` | Tax registrations: `type` says which kind, `number` is the value. |
+    | `companyCodes` | Accounting data, one entry per legal entity (`companyCode`) that may post invoices of this supplier. |
+    | `purchasingOrgs` | Purchasing data, one entry per purchasing department (`purchasingOrg`) that may order from this supplier. |
+    | `roles` | What the supplier may be used for: `FLVN00` accounting, `FLVN01` purchasing. Leave it out to get both. |
+    | `grouping` | Decides the number range of `id`. Leave it out. |
+
+    ## Errors
+
+    Every error has the same JSON body, whatever went wrong:
+
+    ```json
+    {
+      "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "The supplier data is not valid. Correct the fields listed in details and send the request again.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001",
+        "details": [
+          { "field": "address.country", "code": "INVALID_FORMAT", "message": "Use a two-letter ISO 3166-1 country code, for example US or DE." }
+        ]
+      }
+    }
+    ```
+
+    - `code` is stable and meant for programs. `message` is meant for people and may be reworded.
+    - `retryable` says whether sending the same request again can succeed.
+    - `correlationId` identifies this call. It is also sent as the `X-Correlation-ID` response header, on successful calls too. Quote it when you contact support.
+    - `details` lists every problem found, not only the first one.
+
+    How to read the status code:
+
+    | Status | Meaning | What to do |
+    |---|---|---|
+    | 400, 404, 405, 415 | The request is wrong. Nothing was sent to the ERP system. | Correct the request. |
+    | 422 | The request is well-formed, but the ERP system does not accept the data (for example an account that does not exist). | Correct the values named in `details`. |
+    | 401, 403 | The API credentials are missing, wrong or not permitted. Answered by the platform before the API runs, so the body is not the JSON above. | Check your credentials. |
+    | 500, 502 | The API or the ERP system failed. Not caused by the request. | Contact support with the `correlationId`. |
+    | 503, 504 | The ERP system is down or too slow. | Try again later, if `retryable` is true. |
+
+    Error codes:
+
+    | Status | `code` | What happened | What to do |
+    |---|---|---|---|
+    | 400 | `VALIDATION_FAILED` | The supplier in a create is incomplete or wrong. | Correct every entry in `details`. |
+    | 400 | `INVALID_JSON` | The body of a create is empty or not a JSON object. | Send one JSON object. |
+    | 400 | `INVALID_QUERY` | A search parameter is unknown or has a wrong value. | Correct every entry in `details`. |
+    | 400 | `INVALID_ID` | The id in the address cannot be a supplier id. | Use 1 to 10 letters, digits, `_`, `-` or `.`. |
+    | 404 | `SUPPLIER_NOT_FOUND` | No supplier has this id. | Check the id, or search for the supplier. |
+    | 404 | `RESOURCE_NOT_FOUND` | The address does not exist. | Use `/suppliers` or `/suppliers/{id}`. |
+    | 405 | `METHOD_NOT_ALLOWED` | The address exists, but not with this HTTP method. | Use a method from the `Allow` header. |
+    | 415 | `UNSUPPORTED_MEDIA_TYPE` | The body of a create is not declared as JSON. | Send `Content-Type: application/json`. |
+    | 422 | `BACKEND_VALIDATION_FAILED` | The ERP system rejected the data, e.g. an account it does not know. | Correct the values named in `details`. |
+    | 500 | `INTERNAL_ERROR` | A defect in the API. | Contact support with the `correlationId`. |
+    | 502 | `BACKEND_ERROR` | The ERP system failed. | Contact support with the `correlationId`. |
+    | 502 | `BACKEND_AUTHORIZATION_FAILED` | The API itself cannot sign in to the ERP system. Not your credentials. | Contact support with the `correlationId`. |
+    | 503 | `BACKEND_UNAVAILABLE` | The ERP system cannot be reached. | Wait for the seconds in `Retry-After`, then try again. |
+    | 504 | `BACKEND_TIMEOUT` | The ERP system did not answer in time. | Read and search: try again. Create: search for the supplier first, it may exist. |
+
+    New codes can be added. Treat a code you do not know by its status code.
+servers:
+  - url: https://{tenant}/http/supplier-api/v1
+    variables:
+      tenant:
+        default: your-tenant.it-cpi-rt.cfapps.region.hana.ondemand.com
+security:
+  - basicAuth: []
+  - oauth2: []
+tags:
+  - name: Suppliers
+    description: Search, read and create suppliers.
+paths:
+  /suppliers:
+    get:
+      operationId: searchSuppliers
+      tags: [Suppliers]
+      summary: Search suppliers
+      description: |
+        Returns a page of suppliers. All filters are optional and combined with AND.
+        Page through the result with `top` and `skip`; `total` is the number of matches.
+      parameters:
+        - name: name
+          in: query
+          description: Part of the supplier name (contains).
+          schema: { type: string }
+        - name: searchTerm
+          in: query
+          description: Part of search term 1 (contains, case-insensitive).
+          schema: { type: string }
+        - name: supplierNumber
+          in: query
+          description: Exact supplier (vendor) account number.
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string, enum: [organization, person] }
+        - name: top
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: skip
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Page of suppliers.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierList' }
+              example: { $ref: '../examples/search-response.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+    post:
+      operationId: createSupplier
+      tags: [Suppliers]
+      summary: Create a supplier
+      description: |
+        Creates the supplier with one address and, where given or defaulted, accounting
+        data per company code and purchasing data per purchasing organization. The
+        create is all or nothing: after an error, nothing was created (see `504` for
+        the one exception).
+
+        - `companyCodes` / `purchasingOrgs` omitted: the configured default organization is created with its default accounts and terms.
+        - `companyCodes: []` / `purchasingOrgs: []`: no data for that level is created.
+        - An entry for the default organization takes the configured account, terms and currency for every field it leaves out. An entry for any other organization is sent exactly as given.
+        - `roles` omitted: the configured supplier roles (`FLVN00`, `FLVN01`). `roles` does not change which organization data is sent; opt out with an empty array as above.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierCreate' }
+            examples:
+              minimal:
+                summary: Minimal. Roles, grouping, company code and purchasing organization come from the configured defaults.
+                value: { $ref: '../examples/create-supplier-minimal-request.json' }
+              full:
+                summary: Everything explicit. Both vendor roles with company code and purchasing data.
+                value: { $ref: '../examples/create-supplier-request.json' }
+              fiVendorOnly:
+                summary: FI vendor only. Role FLVN00 with company code data, no purchasing data.
+                value: { $ref: '../examples/create-supplier-fi-vendor-request.json' }
+              purchasingOnly:
+                summary: Purchasing supplier only. Role FLVN01 with purchasing data, no company code data.
+                value: { $ref: '../examples/create-supplier-purchasing-request.json' }
+              otherOrganization:
+                summary: Supplier in a non-default company code and purchasing organization, with a tax number.
+                value: { $ref: '../examples/create-supplier-germany-request.json' }
+      responses:
+        '201':
+          description: |
+            Supplier created. The body is the supplier as stored, with defaults applied.
+            It does not contain `supplierNumber`: the account number is assigned a moment
+            after the create. Read the supplier (`Location`) to get it.
+          headers:
+            Location:
+              description: Path of the new supplier relative to the API base, e.g. `suppliers/1000123`.
+              schema: { type: string }
+            X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+              example: { $ref: '../examples/supplier-response.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '504':
+          description: |
+            The ERP system did not answer in time. The supplier may or may not have been
+            created, so `retryable` is false: search for it (for example by `searchTerm`)
+            before sending the request again.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example: { $ref: '../examples/errors/backend-timeout-create.json' }
+  /suppliers/{id}:
+    get:
+      operationId: getSupplier
+      tags: [Suppliers]
+      summary: Read a supplier
+      description: Returns one supplier with its address, tax numbers, accounting and purchasing data.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Supplier id, as returned in `id` by a create or a search.
+          schema: { type: string, pattern: '^[A-Za-z0-9_.\-]{1,10}$' }
+      responses:
+        '200':
+          description: The supplier.
+          headers:
+            X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+              example: { $ref: '../examples/supplier-response.json' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      description: HTTP Basic with the client ID and client secret issued to you by the API owner.
+    oauth2:
+      type: oauth2
+      description: |
+        OAuth 2.0 client credentials. Get a token from the token address with your
+        client ID and client secret and send it as `Authorization: Bearer <token>`.
+      flows:
+        clientCredentials:
+          tokenUrl: https://your-subdomain.authentication.region.hana.ondemand.com/oauth/token
+          scopes: {}
+  headers:
+    X-Correlation-ID:
+      description: |
+        Identifies this call. Sent on every answer of the API. Quote it when you
+        contact support.
+      schema: { type: string }
+  responses:
+    BadRequest:
+      description: The request is wrong and was not sent to the ERP system. `details` names every problem.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            validationFailed:
+              summary: Create with wrong and misspelled fields (`VALIDATION_FAILED`).
+              value: { $ref: '../examples/errors/validation-failed.json' }
+            invalidJson:
+              summary: Create with a body that is not JSON (`INVALID_JSON`).
+              value: { $ref: '../examples/errors/invalid-json.json' }
+            invalidQuery:
+              summary: Search with an unknown parameter and a page size that is too large (`INVALID_QUERY`).
+              value: { $ref: '../examples/errors/invalid-query.json' }
+            invalidId:
+              summary: Read with an id that cannot exist (`INVALID_ID`).
+              value: { $ref: '../examples/errors/invalid-id.json' }
+    Unauthorized:
+      description: |
+        No or wrong API credentials. Answered by the platform before the API runs, so
+        the body is not the JSON error format.
+    Forbidden:
+      description: |
+        The API credentials are valid but not permitted to call this API. Answered by
+        the platform before the API runs, so the body is not the JSON error format.
+    NotFound:
+      description: The supplier or the address does not exist.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            supplierNotFound:
+              summary: No supplier with this id (`SUPPLIER_NOT_FOUND`).
+              value: { $ref: '../examples/errors/supplier-not-found.json' }
+            resourceNotFound:
+              summary: An address the API does not have (`RESOURCE_NOT_FOUND`).
+              value: { $ref: '../examples/errors/resource-not-found.json' }
+    MethodNotAllowed:
+      description: The HTTP method is not supported on this address. The `Allow` header lists the supported ones.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+        Allow:
+          description: Supported methods, e.g. `GET, POST`.
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            methodNotAllowed:
+              summary: DELETE on a supplier (`METHOD_NOT_ALLOWED`).
+              value: { $ref: '../examples/errors/method-not-allowed.json' }
+    UnsupportedMediaType:
+      description: The request body is not JSON.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            unsupportedMediaType:
+              summary: Create with an XML body (`UNSUPPORTED_MEDIA_TYPE`).
+              value: { $ref: '../examples/errors/unsupported-media-type.json' }
+    UnprocessableEntity:
+      description: |
+        The request is well-formed, but the ERP system does not accept the data. Nothing
+        was created. Each entry of `details` is one message of the ERP system; `field`
+        is set where the API knows which request field it is about.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            backendValidationFailed:
+              summary: Create with an account and a postal code the ERP system does not accept (`BACKEND_VALIDATION_FAILED`).
+              value: { $ref: '../examples/errors/backend-validation-failed.json' }
+    InternalError:
+      description: The API failed unexpectedly. Not caused by the request.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            internalError:
+              summary: A defect in the API (`INTERNAL_ERROR`).
+              value: { $ref: '../examples/errors/internal-error.json' }
+    BadGateway:
+      description: The ERP system failed, or the API is not set up correctly to use it. Not caused by the request.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            backendError:
+              summary: The ERP system returned an error (`BACKEND_ERROR`).
+              value: { $ref: '../examples/errors/backend-error.json' }
+            backendAuthorizationFailed:
+              summary: The API cannot sign in to the ERP system (`BACKEND_AUTHORIZATION_FAILED`).
+              value: { $ref: '../examples/errors/backend-authorization-failed.json' }
+    ServiceUnavailable:
+      description: The ERP system cannot be reached. Try again later.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+        Retry-After:
+          description: Seconds to wait before trying again.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            backendUnavailable:
+              summary: The ERP system is down (`BACKEND_UNAVAILABLE`).
+              value: { $ref: '../examples/errors/backend-unavailable.json' }
+    GatewayTimeout:
+      description: The ERP system did not answer in time. Reading again is safe.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/X-Correlation-ID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          examples:
+            backendTimeout:
+              summary: The ERP system is too slow (`BACKEND_TIMEOUT`).
+              value: { $ref: '../examples/errors/backend-timeout.json' }
+  schemas:
+    Address:
+      type: object
+      required: [city, country]
+      properties:
+        addressId: { type: string, readOnly: true }
+        street: { type: string, maxLength: 60 }
+        houseNumber: { type: string, maxLength: 10 }
+        postalCode: { type: string, maxLength: 10 }
+        city: { type: string, maxLength: 40 }
+        region: { type: string, maxLength: 3 }
+        country: { type: string, description: ISO 3166-1 alpha-2, minLength: 2, maxLength: 2 }
+        language: { type: string, readOnly: true }
+        phone: { type: string }
+        email: { type: string, format: email }
+    TaxNumber:
+      type: object
+      required: [type, number]
+      properties:
+        type: { type: string, description: 'SAP tax number category, e.g. US01, DE0.', maxLength: 4 }
+        number: { type: string, maxLength: 60 }
+    CompanyCode:
+      type: object
+      required: [companyCode]
+      properties:
+        companyCode: { type: string, maxLength: 4 }
+        reconciliationAccount: { type: string }
+        paymentTerms: { type: string }
+        paymentMethods: { type: string, description: List of payment method keys. }
+        postingBlocked: { type: boolean, readOnly: true }
+        markedForDeletion: { type: boolean, readOnly: true }
+    PurchasingOrg:
+      type: object
+      required: [purchasingOrg]
+      properties:
+        purchasingOrg: { type: string, maxLength: 4 }
+        currency: { type: string, description: Purchase order currency (ISO 4217). }
+        paymentTerms: { type: string }
+        incoterms: { type: string }
+        incotermsLocation: { type: string }
+        purchasingBlocked: { type: boolean, readOnly: true }
+        markedForDeletion: { type: boolean, readOnly: true }
+    SupplierCreate:
+      type: object
+      required: [address]
+      description: For `organization`, `name` is required. For `person`, `firstName` and `lastName` are required.
+      properties:
+        category: { type: string, enum: [organization, person], default: organization }
+        name: { type: string, maxLength: 40 }
+        name2: { type: string, maxLength: 40 }
+        firstName: { type: string, maxLength: 40 }
+        lastName: { type: string, maxLength: 40 }
+        searchTerm: { type: string, maxLength: 20 }
+        language: { type: string, description: ISO 639-1, minLength: 2, maxLength: 2 }
+        grouping: { type: string, description: Decides the number range of the supplier id. Leave it out to use the default of the installation. }
+        roles:
+          type: array
+          minItems: 1
+          description: |
+            What the supplier may be used for: `FLVN00` (accounting, company code data)
+            and `FLVN01` (purchasing, purchasing organization data). Omit to get the
+            default of the installation, which is both.
+          items: { type: string, minLength: 1, maxLength: 6 }
+        address: { $ref: '#/components/schemas/Address' }
+        taxNumbers:
+          type: array
+          items: { $ref: '#/components/schemas/TaxNumber' }
+        companyCodes:
+          type: array
+          items: { $ref: '#/components/schemas/CompanyCode' }
+        purchasingOrgs:
+          type: array
+          items: { $ref: '#/components/schemas/PurchasingOrg' }
+    Supplier:
+      type: object
+      properties:
+        id: { type: string, description: Supplier id. Assigned on create. }
+        supplierNumber: { type: string, description: Supplier (vendor) account number. }
+        category: { type: string, enum: [organization, person, group] }
+        name: { type: string }
+        name2: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        searchTerm: { type: string }
+        grouping: { type: string }
+        accountGroup: { type: string }
+        language: { type: string }
+        blocked:
+          type: object
+          properties:
+            central: { type: boolean }
+            posting: { type: boolean }
+            purchasing: { type: boolean }
+            payment: { type: boolean }
+        roles:
+          type: array
+          items: { type: string }
+        address: { $ref: '#/components/schemas/Address' }
+        taxNumbers:
+          type: array
+          items: { $ref: '#/components/schemas/TaxNumber' }
+        companyCodes:
+          type: array
+          items: { $ref: '#/components/schemas/CompanyCode' }
+        purchasingOrgs:
+          type: array
+          items: { $ref: '#/components/schemas/PurchasingOrg' }
+    SupplierSummary:
+      type: object
+      properties:
+        id: { type: string }
+        supplierNumber: { type: string }
+        category: { type: string }
+        name: { type: string }
+        searchTerm: { type: string }
+        grouping: { type: string }
+        blocked: { type: boolean }
+        address: { $ref: '#/components/schemas/Address' }
+    SupplierList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SupplierSummary' }
+        count: { type: integer, description: Number of items in this page. }
+        total: { type: integer, description: Number of matching suppliers. }
+        top: { type: integer }
+        skip: { type: integer }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, retryable]
+          properties:
+            code:
+              type: string
+              description: Stable, machine-readable reason. New codes may be added; treat unknown codes by their HTTP status.
+              enum:
+                - VALIDATION_FAILED
+                - INVALID_JSON
+                - INVALID_QUERY
+                - INVALID_ID
+                - RESOURCE_NOT_FOUND
+                - SUPPLIER_NOT_FOUND
+                - METHOD_NOT_ALLOWED
+                - UNSUPPORTED_MEDIA_TYPE
+                - BACKEND_VALIDATION_FAILED
+                - INTERNAL_ERROR
+                - BACKEND_ERROR
+                - BACKEND_AUTHORIZATION_FAILED
+                - BACKEND_UNAVAILABLE
+                - BACKEND_TIMEOUT
+            message:
+              type: string
+              description: What happened and what to do, in plain English. For people; the wording may change.
+            retryable:
+              type: boolean
+              description: True if sending the same request again can succeed without changing it.
+            correlationId:
+              type: string
+              description: Identifies this call. Same value as the `X-Correlation-ID` header.
+            details:
+              type: array
+              description: Every single problem. Present for `VALIDATION_FAILED`, `INVALID_QUERY` and `BACKEND_VALIDATION_FAILED`.
+              items: { $ref: '#/components/schemas/ErrorDetail' }
+    ErrorDetail:
+      type: object
+      required: [code, message]
+      properties:
+        field:
+          type: string
+          description: |
+            The request field or query parameter the problem is about, as a path into the
+            request body, e.g. `address.country` or `companyCodes[0].companyCode`. Not set
+            when the ERP system does not say which field it means.
+        code:
+          type: string
+          description: Why the value is not accepted.
+          enum:
+            - REQUIRED
+            - INVALID_FORMAT
+            - INVALID_VALUE
+            - INVALID_TYPE
+            - TOO_LONG
+            - OUT_OF_RANGE
+            - UNKNOWN_FIELD
+            - UNKNOWN_PARAMETER
+            - BACKEND_MESSAGE
+        message:
+          type: string
+          description: What to change, in plain English.
+        backendCode:
+          type: string
+          description: Only for `BACKEND_MESSAGE`. The message ID of the ERP system, e.g. `F2/163`. Useful for the ERP support team.
+        backendMessage:
+          type: string
+          description: Only for `BACKEND_MESSAGE`, when `message` was reworded. The original text of the ERP system.

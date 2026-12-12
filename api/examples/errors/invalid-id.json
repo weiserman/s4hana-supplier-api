@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "INVALID_ID",
+        "message": "The supplier id is not valid. It has 1 to 10 characters: letters, digits, \"_\", \"-\" or \".\".",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

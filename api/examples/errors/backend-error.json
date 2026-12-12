@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "BACKEND_ERROR",
+        "message": "The ERP system returned an error the API could not handle. This is not caused by your request. Contact support and quote the correlationId.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

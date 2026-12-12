@@ -1,0 +1,19 @@
+{
+  "category": "organization",
+  "name": "Bay Area Facility Services LLC",
+  "searchTerm": "ZTEST",
+  "language": "EN",
+  "roles": ["FLVN00"],
+  "address": {
+    "street": "Page Mill Road",
+    "houseNumber": "1501",
+    "postalCode": "94304",
+    "city": "Palo Alto",
+    "region": "CA",
+    "country": "US"
+  },
+  "companyCodes": [
+    { "companyCode": "1710", "reconciliationAccount": "21100000", "paymentTerms": "NT30" }
+  ],
+  "purchasingOrgs": []
+}

@@ -1,0 +1,65 @@
+meta {
+  name: Minimal - configured defaults
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Minimal Test Supplier {{runId}}",
+    "searchTerm": "ZTEST",
+    "address": {
+      "city": "Walldorf",
+      "country": "DE"
+    }
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString().slice(-8));
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+}
+
+tests {
+  test("default vendor roles were assigned", function () {
+    expect(res.body.roles).to.have.members(["FLVN00", "FLVN01"]);
+  });
+
+  test("default company code was created with account and terms", function () {
+    expect(res.body.companyCodes).to.have.lengthOf(1);
+    const cc = res.body.companyCodes[0];
+    expect(String(cc.companyCode)).to.equal(String(bru.getEnvVar("testCompanyCode")));
+    expect(cc.reconciliationAccount).to.be.a("string").and.not.empty;
+    expect(cc.paymentTerms).to.be.a("string").and.not.empty;
+  });
+
+  test("default purchasing organization was created with currency and terms", function () {
+    expect(res.body.purchasingOrgs).to.have.lengthOf(1);
+    expect(res.body.purchasingOrgs[0].currency).to.be.a("string").and.not.empty;
+    expect(res.body.purchasingOrgs[0].paymentTerms).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  Only name and address are sent. Everything else comes from the parameters of
+  the Supplier_API flow (delivered default values in brackets):
+
+  - grouping: Default BP Grouping (BP03)
+  - roles: Supplier BP Roles (FLVN00, FLVN01)
+  - company code: Default Company Code (1710) with Default Reconciliation
+    Account (21100000) and Default Company Payment Terms (NT30)
+  - purchasing organization: Default Purchasing Org (1710) with Default Order
+    Currency (USD) and Default Purchasing Payment Terms (0001)
+
+  The 201 response shows the values that were applied.
+}

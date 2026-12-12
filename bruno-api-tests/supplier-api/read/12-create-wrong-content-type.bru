@@ -1,0 +1,30 @@
+meta {
+  name: Create with an XML body (415, nothing written)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: xml
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/xml
+}
+
+body:xml {
+  <supplier><name>ZTEST XML</name></supplier>
+}
+
+assert {
+  res.status: eq 415
+  res.body.error.code: eq UNSUPPORTED_MEDIA_TYPE
+}
+
+tests {
+  test("the message says which content type to send", function () {
+    expect(res.body.error.message).to.contain("application/json");
+  });
+}

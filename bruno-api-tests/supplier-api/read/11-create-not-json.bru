@@ -1,0 +1,25 @@
+meta {
+  name: Create with a body that is not JSON (400, nothing written)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: text
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:text {
+  name=ZTEST Not JSON&city=Palo Alto
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq INVALID_JSON
+  res.body.error.retryable: eq false
+}

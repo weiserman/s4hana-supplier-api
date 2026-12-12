@@ -1,0 +1,47 @@
+meta {
+  name: Create with invalid payload (400, nothing written)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "roles": [],
+    "address": { "country": "USA" }
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq VALIDATION_FAILED
+  res.body.error.retryable: eq false
+}
+
+tests {
+  test("lists every invalid field with a reason", function () {
+    const reasons = {};
+    res.body.error.details.forEach((d) => { reasons[d.field] = d.code; });
+    expect(reasons).to.deep.equal({
+      "name": "REQUIRED",
+      "roles": "INVALID_VALUE",
+      "address.country": "INVALID_FORMAT",
+      "address.city": "REQUIRED"
+    });
+  });
+  
+  test("every problem says what to do", function () {
+    res.body.error.details.forEach((d) => expect(d.message).to.be.a("string").and.not.empty);
+  });
+}
+
+docs {
+  The API checks the request before anything is sent to the ERP system and reports
+  every problem at once: `field` is the path into the request body, `code` the reason
+  and `message` what to change.
+}

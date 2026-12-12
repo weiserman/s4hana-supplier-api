@@ -1,0 +1,24 @@
+meta {
+  name: Read unknown supplier (404)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers/ZZNOTFOUND
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+  res.body.error.code: eq SUPPLIER_NOT_FOUND
+  res.body.error.retryable: eq false
+}
+
+tests {
+  test("the message names the id and no SAP internals", function () {
+    expect(res.body.error.message).to.contain("ZZNOTFOUND");
+    expect(res.body.error.message).to.not.contain("A_BusinessPartner");
+  });
+}

@@ -1,0 +1,31 @@
+{
+  "id": "1000123",
+  "supplierNumber": "1000123",
+  "category": "organization",
+  "name": "Acme Industrial Supplies Inc.",
+  "searchTerm": "ZTEST",
+  "grouping": "BPAB",
+  "accountGroup": "SUPL",
+  "language": "EN",
+  "blocked": { "central": false, "posting": false, "purchasing": false, "payment": false },
+  "roles": ["FLVN00", "FLVN01"],
+  "address": {
+    "addressId": "27001",
+    "street": "Hillview Avenue",
+    "houseNumber": "3410",
+    "postalCode": "94304",
+    "city": "Palo Alto",
+    "region": "CA",
+    "country": "US",
+    "language": "EN",
+    "phone": "+1 650 555 0100",
+    "email": "ap@acme-industrial.example"
+  },
+  "taxNumbers": [],
+  "companyCodes": [
+    { "companyCode": "1710", "reconciliationAccount": "21100000", "paymentTerms": "NT30", "postingBlocked": false, "markedForDeletion": false }
+  ],
+  "purchasingOrgs": [
+    { "purchasingOrg": "1710", "currency": "USD", "paymentTerms": "0001", "purchasingBlocked": false, "markedForDeletion": false }
+  ]
+}

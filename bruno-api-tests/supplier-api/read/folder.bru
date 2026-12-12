@@ -1,0 +1,21 @@
+meta {
+  name: Read and search (no data changes)
+}
+
+tests {
+  // Runs after every request of this folder.
+  test("the answer carries a correlation id", function () {
+    expect(res.getHeader("x-correlation-id")).to.be.a("string").and.not.empty;
+  });
+  
+  if (res.getStatus() >= 400) {
+    test("errors use the standard error format", function () {
+      const error = res.getBody().error;
+      expect(res.getHeader("content-type")).to.contain("application/json");
+      expect(error.code).to.match(/^[A-Z_]+$/);
+      expect(error.message).to.be.a("string").and.not.empty;
+      expect(error.retryable).to.be.a("boolean");
+      expect(error.correlationId).to.equal(res.getHeader("x-correlation-id"));
+    });
+  }
+}

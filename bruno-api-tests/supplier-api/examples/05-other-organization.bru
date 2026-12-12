@@ -1,0 +1,77 @@
+meta {
+  name: Other organization - company code 1010, tax number
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "category": "organization",
+    "name": "Rheintal Maschinenbau GmbH {{runId}}",
+    "searchTerm": "ZTEST",
+    "language": "DE",
+    "roles": ["FLVN00", "FLVN01"],
+    "address": {
+      "street": "Dietmar-Hopp-Allee",
+      "houseNumber": "16",
+      "postalCode": "69190",
+      "city": "Walldorf",
+      "country": "DE",
+      "email": "einkauf@rheintal-maschinenbau.example"
+    },
+    "taxNumbers": [
+      {
+        "type": "DE0",
+        "number": "DE123456788"
+      }
+    ],
+    "companyCodes": [
+      {
+        "companyCode": "1010",
+        "reconciliationAccount": "21100000",
+        "paymentTerms": "0004"
+      }
+    ],
+    "purchasingOrgs": [
+      {
+        "purchasingOrg": "1010",
+        "currency": "EUR",
+        "paymentTerms": "0004"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString().slice(-8));
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+}
+
+tests {
+  test("supplier was created in company code and purchasing organization 1010", function () {
+    expect(res.body.companyCodes.map((c) => String(c.companyCode))).to.deep.equal(["1010"]);
+    expect(res.body.purchasingOrgs.map((p) => String(p.purchasingOrg))).to.deep.equal(["1010"]);
+    expect(res.body.purchasingOrgs[0].currency).to.equal("EUR");
+  });
+
+  test("tax number was stored", function () {
+    expect(res.body.taxNumbers.map((t) => t.type)).to.include("DE0");
+  });
+}
+
+docs {
+  A German supplier in company code 1010 and purchasing organization 1010.
+  The configured defaults only apply to the default organization (1710), so
+  account, terms and currency must be given here. taxNumbers uses the SAP tax
+  number category (DE0 = German VAT registration number).
+}

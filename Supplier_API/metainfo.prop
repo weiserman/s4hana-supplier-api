@@ -1,0 +1,5 @@
+#Store metainfo properties
+#Sat Dec 12 09:00:00 UTC 2026
+description=Canonical Supplier REST API. Facade over SAP API_BUSINESS_PARTNER (OData V2)\: GET /suppliers (search), GET /suppliers/{id} (read), POST /suppliers (create with supplier roles, company code and purchasing org data). JSON in and out, uniform error body.
+source=REST client / supplier portal
+target=SAP S/4HANA API_BUSINESS_PARTNER

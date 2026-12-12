@@ -1,0 +1,20 @@
+{
+    "error": {
+        "code": "BACKEND_VALIDATION_FAILED",
+        "message": "The ERP system did not accept the supplier data. The reasons are listed in details.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001",
+        "details": [
+            {
+                "code": "BACKEND_MESSAGE",
+                "message": "Reconciliation account 99999999 is not defined in company code 1710",
+                "backendCode": "F2/163"
+            },
+            {
+                "code": "BACKEND_MESSAGE",
+                "message": "Enter a valid postal code",
+                "backendCode": "R1/123"
+            }
+        ]
+    }
+}

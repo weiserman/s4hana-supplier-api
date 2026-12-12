@@ -1,0 +1,30 @@
+{
+  "d": {
+    "BusinessPartner": "1000123",
+    "Supplier": "",
+    "BusinessPartnerCategory": "2",
+    "BusinessPartnerFullName": "Acme Industrial Supplies Inc.",
+    "BusinessPartnerGrouping": "BPAB",
+    "OrganizationBPName1": "Acme Industrial Supplies Inc.",
+    "SearchTerm1": "ZTEST",
+    "CorrespondenceLanguage": "EN",
+    "BusinessPartnerIsBlocked": false,
+    "to_BusinessPartnerRole": {
+      "results": [ { "BusinessPartnerRole": "FLVN00" }, { "BusinessPartnerRole": "FLVN01" } ]
+    },
+    "to_BusinessPartnerAddress": {
+      "results": [ { "AddressID": "27001", "CityName": "Palo Alto", "PostalCode": "94304", "Country": "US" } ]
+    },
+    "to_BusinessPartnerTax": { "__deferred": { "uri": "..." } },
+    "to_Supplier": {
+      "Supplier": "1000123",
+      "SupplierAccountGroup": "SUPL",
+      "to_SupplierCompany": {
+        "results": [ { "CompanyCode": "1710", "ReconciliationAccount": "21100000", "PaymentTerms": "NT30" } ]
+      },
+      "to_SupplierPurchasingOrg": {
+        "results": [ { "PurchasingOrganization": "1710", "PurchaseOrderCurrency": "USD", "PaymentTerms": "0001" } ]
+      }
+    }
+  }
+}

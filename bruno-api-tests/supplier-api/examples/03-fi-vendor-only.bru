@@ -1,0 +1,63 @@
+meta {
+  name: FI vendor only - FLVN00, no purchasing data
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "category": "organization",
+    "name": "Bay Area Facility Services LLC {{runId}}",
+    "searchTerm": "ZTEST",
+    "language": "EN",
+    "roles": ["FLVN00"],
+    "address": {
+      "street": "Page Mill Road",
+      "houseNumber": "1501",
+      "postalCode": "94304",
+      "city": "Palo Alto",
+      "region": "CA",
+      "country": "US"
+    },
+    "companyCodes": [
+      {
+        "companyCode": "1710",
+        "reconciliationAccount": "21100000",
+        "paymentTerms": "NT30"
+      }
+    ],
+    "purchasingOrgs": []
+  }
+}
+
+script:pre-request {
+  bru.setVar("runId", Date.now().toString().slice(-8));
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+}
+
+tests {
+  test("only the FI vendor role was assigned", function () {
+    expect(res.body.roles).to.have.members(["FLVN00"]);
+  });
+
+  test("company code data was created, purchasing data was not", function () {
+    expect(res.body.companyCodes).to.have.lengthOf(1);
+    expect(res.body.purchasingOrgs).to.have.lengthOf(0);
+  });
+}
+
+docs {
+  A supplier that is only paid, never ordered from: role FLVN00 with company
+  code data. "purchasingOrgs": [] switches the default purchasing organization
+  off; leaving the field out would create it.
+}

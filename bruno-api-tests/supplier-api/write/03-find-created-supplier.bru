@@ -1,0 +1,22 @@
+meta {
+  name: Find created supplier via search term
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers?searchTerm=ZTEST&top=100
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("search result contains the supplier created in this run", function () {
+    const ids = res.body.items.map((s) => s.id);
+    expect(ids).to.include(bru.getVar("createdSupplierId"));
+  });
+}

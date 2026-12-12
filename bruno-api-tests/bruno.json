@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Supplier API for SAP S/4HANA",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

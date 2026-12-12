@@ -1,0 +1,16 @@
+meta {
+  name: Read with invalid id (400)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers/THIS-ID-IS-TOO-LONG
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq INVALID_ID
+}

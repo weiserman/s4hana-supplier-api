@@ -1,0 +1,17 @@
+# Bruno environment files (may contain secrets)
+bruno-api-tests/environments/*.bru
+!bruno-api-tests/environments/integration-suite.bru.sample
+
+# macOS
+.DS_Store
+
+# Local secrets / machine config
+.env
+.claude/settings.local.json
+
+# Gradle (tests/groovy)
+tests/groovy/.gradle/
+tests/groovy/build/
+
+# Partner package built by scripts/build-api-package.ps1
+dist/

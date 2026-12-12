@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "BACKEND_TIMEOUT",
+        "message": "The ERP system did not answer in time. Try again.",
+        "retryable": true,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

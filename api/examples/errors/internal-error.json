@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "INTERNAL_ERROR",
+        "message": "The API failed unexpectedly. This is not caused by your request. If it happens again, contact support and quote the correlationId.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

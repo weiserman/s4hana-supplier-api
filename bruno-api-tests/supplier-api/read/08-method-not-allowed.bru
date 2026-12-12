@@ -1,0 +1,17 @@
+meta {
+  name: Delete is not supported (405)
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{supplierApiUrl}}/suppliers/{{testSupplierId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 405
+  res.body.error.code: eq METHOD_NOT_ALLOWED
+  res.headers.allow: eq GET
+}

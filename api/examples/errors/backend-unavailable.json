@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "BACKEND_UNAVAILABLE",
+        "message": "The ERP system cannot be reached at the moment. Try again in a minute.",
+        "retryable": true,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

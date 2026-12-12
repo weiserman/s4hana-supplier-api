@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "SUPPLIER_NOT_FOUND",
+        "message": "No supplier with id '9999999' exists.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

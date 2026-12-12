@@ -1,0 +1,35 @@
+{
+  "category": "organization",
+  "name": "Acme Industrial Supplies Inc.",
+  "name2": "Western Region",
+  "searchTerm": "ZTEST",
+  "language": "EN",
+  "roles": ["FLVN00", "FLVN01"],
+  "address": {
+    "street": "Hillview Avenue",
+    "houseNumber": "3410",
+    "postalCode": "94304",
+    "city": "Palo Alto",
+    "region": "CA",
+    "country": "US",
+    "phone": "+1 650 555 0100",
+    "email": "ap@acme-industrial.example"
+  },
+  "companyCodes": [
+    {
+      "companyCode": "1710",
+      "reconciliationAccount": "21100000",
+      "paymentTerms": "0004",
+      "paymentMethods": "CDPT"
+    }
+  ],
+  "purchasingOrgs": [
+    {
+      "purchasingOrg": "1710",
+      "currency": "USD",
+      "paymentTerms": "0004",
+      "incoterms": "EXW",
+      "incotermsLocation": "Palo Alto"
+    }
+  ]
+}

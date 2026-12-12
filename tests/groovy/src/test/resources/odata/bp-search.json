@@ -1,0 +1,31 @@
+{
+  "d": {
+    "__count": "248",
+    "results": [
+      {
+        "BusinessPartner": "EWM10-SU01",
+        "Supplier": "EWM10-SU01",
+        "BusinessPartnerCategory": "2",
+        "BusinessPartnerFullName": "EWM-Lieferant 01",
+        "BusinessPartnerGrouping": "BPAB",
+        "SearchTerm1": "EWM",
+        "BusinessPartnerIsBlocked": false,
+        "to_BusinessPartnerAddress": {
+          "results": [ { "AddressID": "23870", "CityName": "Walldorf", "PostalCode": "69190", "Country": "DE" } ]
+        }
+      },
+      {
+        "BusinessPartner": "EWM17-SU01",
+        "Supplier": "EWM17-SU01",
+        "BusinessPartnerCategory": "2",
+        "BusinessPartnerFullName": "EWM Supplier 01",
+        "BusinessPartnerGrouping": "BPAB",
+        "SearchTerm1": "EWM",
+        "BusinessPartnerIsBlocked": false,
+        "to_BusinessPartnerAddress": {
+          "results": [ { "AddressID": "23871", "CityName": "Palo Alto", "PostalCode": "94304", "Country": "US" } ]
+        }
+      }
+    ]
+  }
+}

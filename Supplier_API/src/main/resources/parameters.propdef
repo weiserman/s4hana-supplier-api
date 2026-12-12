@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><parameters><parameter>
+    <key/>
+    <name>Sender Address</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Endpoint path. The part after the wildcard is the resource: suppliers or suppliers/{id}.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Sender User Role</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Role the calling user needs.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>SAP Address</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>S/4HANA base URL (scheme, host, port) without a path.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>OData Service Path</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Path of the Business Partner OData V2 service on the backend.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>SAP Client</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>SAP client, sent as sap-client. Leave empty to use the backend default client.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>SAP Credential Name</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>User Credentials security material for the S/4 technical user.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>SAP Proxy Type</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>default = Internet, sapcc = on-premise via Cloud Connector.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>SAP Location ID</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Cloud Connector location ID (only for sapcc).</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Backend Timeout (ms)</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Timeout of each backend call in milliseconds.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default BP Grouping</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Business partner grouping used when the request has none. It determines number range and supplier account group.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Supplier BP Roles</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Comma-separated BP roles assigned on create (FI supplier, purchasing).</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default Company Code</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Company code created when the request has no companyCodes. Empty = none.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default Reconciliation Account</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Reconciliation account for the default company code.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default Company Payment Terms</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Payment terms for the default company code.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default Purchasing Org</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Purchasing organization created when the request has no purchasingOrgs. Empty = none.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default Order Currency</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Purchase order currency for the default purchasing organization.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Default Purchasing Payment Terms</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Payment terms for the default purchasing organization.</description>
+    <additionalMetadata/>
+  </parameter><parameter>
+    <key/>
+    <name>Max Page Size</name>
+    <type>xsd:string</type>
+    <isRequired>false</isRequired>
+    <constraint/>
+    <description>Upper limit for the top parameter of the supplier search.</description>
+    <additionalMetadata/>
+  </parameter><param_references><reference attribute_category="Sender" attribute_id="/attrId::userRole" attribute_uilabel="" param_key="Sender User Role"/><reference attribute_category="Sender" attribute_id="/attrId::urlPath" attribute_uilabel="" param_key="Sender Address"/></param_references></parameters>

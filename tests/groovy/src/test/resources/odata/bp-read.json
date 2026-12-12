@@ -1,0 +1,86 @@
+{
+  "d": {
+    "__metadata": { "type": "API_BUSINESS_PARTNER.A_BusinessPartnerType" },
+    "BusinessPartner": "USSU-VN42K",
+    "Customer": "",
+    "Supplier": "USSU-VN42K",
+    "BusinessPartnerCategory": "2",
+    "BusinessPartnerFullName": "Supplier 42K",
+    "BusinessPartnerGrouping": "BPAB",
+    "OrganizationBPName1": "Supplier 42K",
+    "OrganizationBPName2": "",
+    "FirstName": "",
+    "LastName": "",
+    "SearchTerm1": "",
+    "CorrespondenceLanguage": "",
+    "BusinessPartnerIsBlocked": false,
+    "to_BusinessPartnerRole": {
+      "results": [
+        { "BusinessPartner": "USSU-VN42K", "BusinessPartnerRole": "FLVN00" },
+        { "BusinessPartner": "USSU-VN42K", "BusinessPartnerRole": "FLVN01" }
+      ]
+    },
+    "to_BusinessPartnerAddress": {
+      "results": [
+        {
+          "BusinessPartner": "USSU-VN42K",
+          "AddressID": "26512",
+          "StreetName": "Hillview Avenue",
+          "HouseNumber": "3410",
+          "PostalCode": "94304",
+          "CityName": "Palo Alto",
+          "Region": "CA",
+          "Country": "US",
+          "Language": "EN",
+          "to_EmailAddress": {
+            "results": [
+              { "EmailAddress": "other@supplier42k.example", "IsDefaultEmailAddress": false },
+              { "EmailAddress": "default@supplier42k.example", "IsDefaultEmailAddress": true }
+            ]
+          },
+          "to_PhoneNumber": {
+            "results": [ { "PhoneNumber": "+1 650 555 0100", "IsDefaultPhoneNumber": true } ]
+          }
+        }
+      ]
+    },
+    "to_BusinessPartnerTax": {
+      "results": [ { "BPTaxType": "US01", "BPTaxNumber": "12-3456789", "BPTaxLongNumber": "" } ]
+    },
+    "to_BusinessPartnerBank": { "__deferred": { "uri": "..." } },
+    "to_Supplier": {
+      "Supplier": "USSU-VN42K",
+      "SupplierAccountGroup": "SUPL",
+      "PostingIsBlocked": false,
+      "PurchasingIsBlocked": false,
+      "PaymentIsBlockedForSupplier": false,
+      "to_SupplierCompany": {
+        "results": [
+          {
+            "Supplier": "USSU-VN42K",
+            "CompanyCode": "1710",
+            "ReconciliationAccount": "21100000",
+            "PaymentTerms": "NT30",
+            "PaymentMethodsList": "",
+            "SupplierIsBlockedForPosting": false,
+            "DeletionIndicator": false
+          }
+        ]
+      },
+      "to_SupplierPurchasingOrg": {
+        "results": [
+          {
+            "Supplier": "USSU-VN42K",
+            "PurchasingOrganization": "1710",
+            "PurchaseOrderCurrency": "USD",
+            "PaymentTerms": "0001",
+            "IncotermsClassification": "",
+            "IncotermsLocation1": "",
+            "PurchasingIsBlockedForSupplier": false,
+            "DeletionIndicator": false
+          }
+        ]
+      }
+    }
+  }
+}

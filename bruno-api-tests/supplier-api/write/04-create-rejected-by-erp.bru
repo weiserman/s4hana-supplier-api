@@ -1,0 +1,48 @@
+meta {
+  name: Create rejected by the ERP system (422, nothing written)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "ZTEST Rejected By ERP",
+    "searchTerm": "ZTEST",
+    "grouping": "BPAB",
+    "address": { "city": "Palo Alto", "country": "US" }
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error.code: eq BACKEND_VALIDATION_FAILED
+  res.body.error.retryable: eq false
+  res.body.error.correlationId: isString
+  res.body.error.details: isArray
+}
+
+tests {
+  test("the ERP message is put in plain words and tied to the request field", function () {
+    const detail = res.body.error.details.find((d) => d.backendCode === "R1/091");
+    expect(detail.field).to.equal("grouping");
+    expect(detail.code).to.equal("BACKEND_MESSAGE");
+    expect(detail.message).to.contain("automatic numbering");
+    expect(detail.backendMessage).to.be.a("string");
+  });
+}
+
+docs {
+  The request is well-formed, so it passes the checks of the API and is sent to the ERP
+  system, which rejects it: grouping `BPAB` expects the caller to supply the number.
+  Nothing is created. The answer is 422 `BACKEND_VALIDATION_FAILED` with one entry in
+  `details` per ERP message.
+  
+  This request is in the write folder because it does send a create to the ERP system.
+  `BPAB` is a value of the reference system; use any grouping with external numbering.
+}

@@ -1,0 +1,7 @@
+vars {
+  supplierApiUrl: https://your-tenant.it-cpi-rt.cfapps.us10.hana.ondemand.com/http/supplier-api/v1
+  clientId: your-client-id
+  clientSecret: your-client-secret
+  testSupplierId: USSU-VN42K
+  testCompanyCode: 1710
+}

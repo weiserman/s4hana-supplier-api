@@ -1,0 +1,19 @@
+#Sat Dec 12 09:00:00 UTC 2026
+Backend\ Timeout\ (ms)=60000
+Default\ BP\ Grouping=BP03
+Default\ Company\ Code=1710
+Default\ Company\ Payment\ Terms=NT30
+Default\ Order\ Currency=USD
+Default\ Purchasing\ Org=1710
+Default\ Purchasing\ Payment\ Terms=0001
+Default\ Reconciliation\ Account=21100000
+Max\ Page\ Size=100
+OData\ Service\ Path=/sap/opu/odata/sap/API_BUSINESS_PARTNER
+SAP\ Address=https\://s4hana.example.com\:44300
+SAP\ Client=100
+SAP\ Credential\ Name=SAP_BP_USER
+SAP\ Location\ ID=
+SAP\ Proxy\ Type=default
+Sender\ Address=/supplier-api/v1/*
+Sender\ User\ Role=ESBMessaging.send
+Supplier\ BP\ Roles=FLVN00,FLVN01

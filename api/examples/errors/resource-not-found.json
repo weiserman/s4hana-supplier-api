@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "RESOURCE_NOT_FOUND",
+        "message": "This address does not exist. Available: /suppliers and /suppliers/{id}.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "INVALID_JSON",
+        "message": "The request body is not valid JSON. Send one JSON object, for example {\"name\": \"...\", \"address\": {...}}.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

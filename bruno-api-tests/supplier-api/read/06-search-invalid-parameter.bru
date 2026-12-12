@@ -1,0 +1,25 @@
+meta {
+  name: Search with unsupported parameter (400)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{supplierApiUrl}}/suppliers?country=US&top=5000
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq INVALID_QUERY
+  res.body.error.details: isArray
+}
+
+tests {
+  test("names both offending parameters and why", function () {
+    const reasons = {};
+    res.body.error.details.forEach((d) => { reasons[d.field] = d.code; });
+    expect(reasons).to.deep.equal({ country: "UNKNOWN_PARAMETER", top: "OUT_OF_RANGE" });
+  });
+}

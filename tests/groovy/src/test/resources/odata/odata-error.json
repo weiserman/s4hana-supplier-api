@@ -1,0 +1,14 @@
+{
+  "error": {
+    "code": "F2/163",
+    "message": { "lang": "en", "value": "Reconciliation account 99999999 is not defined in company code 1710" },
+    "innererror": {
+      "application": { "component_id": "LO-MD-BP", "service_id": "API_BUSINESS_PARTNER" },
+      "transactionid": "0000000000000000",
+      "errordetails": [
+        { "code": "R1/123", "message": "Enter a valid postal code", "severity": "error", "target": "" },
+        { "code": "/IWBEP/CX_MGW_BUSI_EXCEPTION", "message": "An exception was raised", "severity": "error", "target": "" }
+      ]
+    }
+  }
+}

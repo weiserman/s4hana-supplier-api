@@ -1,0 +1,37 @@
+meta {
+  name: Create with a misspelled field (400, nothing written)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{supplierApiUrl}}/suppliers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "ZTEST Misspelled Field",
+    "serchTerm": "ZTEST",
+    "address": { "city": "Palo Alto", "country": "US", "zip": "94304" }
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq VALIDATION_FAILED
+}
+
+tests {
+  test("unknown fields are reported instead of being ignored", function () {
+    const reasons = {};
+    res.body.error.details.forEach((d) => { reasons[d.field] = d.code; });
+    expect(reasons).to.deep.equal({ "serchTerm": "UNKNOWN_FIELD", "address.zip": "UNKNOWN_FIELD" });
+  });
+}
+
+docs {
+  Without this check a typo such as `serchTerm` would be dropped silently and the
+  supplier created without a search term.
+}

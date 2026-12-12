@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "BACKEND_AUTHORIZATION_FAILED",
+        "message": "The API could not sign in to the ERP system, or is not permitted to do this there. This is a configuration problem of the API, not of your request. Contact support and quote the correlationId.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "",
+  "serchTerm": "ACME",
+  "address": {
+    "city": "Walldorf",
+    "country": "Germany"
+  },
+  "purchasingOrgs": [
+    { "purchasingOrg": "1010", "currency": "Euro" }
+  ]
+}

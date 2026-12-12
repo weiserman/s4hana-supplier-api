@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "METHOD_NOT_ALLOWED",
+        "message": "DELETE is not supported on /suppliers/{id}. Supported: GET.",
+        "retryable": false,
+        "correlationId": "AGk8Zr1mQwExampleMplId-00001"
+    }
+}

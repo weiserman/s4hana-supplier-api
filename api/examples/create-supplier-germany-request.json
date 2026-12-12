@@ -1,0 +1,24 @@
+{
+  "category": "organization",
+  "name": "Rheintal Maschinenbau GmbH",
+  "searchTerm": "ZTEST",
+  "language": "DE",
+  "roles": ["FLVN00", "FLVN01"],
+  "address": {
+    "street": "Dietmar-Hopp-Allee",
+    "houseNumber": "16",
+    "postalCode": "69190",
+    "city": "Walldorf",
+    "country": "DE",
+    "email": "einkauf@rheintal-maschinenbau.example"
+  },
+  "taxNumbers": [
+    { "type": "DE0", "number": "DE123456788" }
+  ],
+  "companyCodes": [
+    { "companyCode": "1010", "reconciliationAccount": "21100000", "paymentTerms": "0004" }
+  ],
+  "purchasingOrgs": [
+    { "purchasingOrg": "1010", "currency": "EUR", "paymentTerms": "0004" }
+  ]
+}
